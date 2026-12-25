@@ -4,6 +4,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { GAME_CATEGORIES, MUSIC_CATEGORIES, GENERATED_COUNTS, categoryCharacter, VARIATIONS } from '../src/index.js';
 import { PORTED_NAMES } from '../src/ported.js';
+import { STYLES, styleCharacter } from '../src/music/index.js';
 
 const table = (cats) =>
   ['| Category | Character |', '|---|---|']
@@ -24,5 +25,8 @@ for (const [marker, cats] of [['GAME', GAME_CATEGORIES], ['MUSIC', MUSIC_CATEGOR
   if (!re.test(md)) throw new Error(`README marker <!-- ${marker}-TABLE --> not found`);
   md = md.replace(re, `<!-- ${marker}-TABLE -->\n${table(cats)}\n`);
 }
+const songs = /<!-- SONGS-TABLE -->[\s\S]*?(?=\n\n)/;
+if (!songs.test(md)) throw new Error('README marker <!-- SONGS-TABLE --> not found');
+md = md.replace(songs, `<!-- SONGS-TABLE -->\n| Style | Character |\n|---|---|\n${STYLES.map((s) => `| \`${s}\` | ${styleCharacter(s)} |`).join('\n')}`);
 await writeFile(path, md);
 console.log(`README tables rebuilt: ${GAME_CATEGORIES.length} game + ${MUSIC_CATEGORIES.length} music categories, ${VARIATIONS} each`);

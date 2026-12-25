@@ -4,6 +4,35 @@ All notable changes to this project are documented here. The format follows Keep
 (https://keepachangelog.com) and the project uses Semantic Versioning (https://semver.org).
 Every change bumps the version and adds an entry below.
 
+## [1.2.0] - 2026-12-25
+
+### Added
+
+- **Songs.** `import { MusicPlayer } from '8bit-sfx/music'`, then `music.play('town_042')`.
+  4,444 of them, in 22 styles (`title`, `town`, `shop`, `overworld`, `forest`, `desert`, `snow`,
+  `sea`, `sky`, `space`, `cave`, `castle`, `haunt`, `stealth`, `puzzle`, `battle`, `boss`, `chase`,
+  `victory`, `gameover`, `lament`, `credits`), composed and synthesized from their names like
+  everything else here.
+  - **The number is the tune.** `town_042`, `battle_042` and `lament_042` share a melody, so one
+    number is a soundtrack. Anything works after the underscore, not only numbers.
+  - **They loop without a seam**, echoes included, after an intro that plays once.
+  - **They change with the action.** A new song comes in on the old one's next beat, `intensity`
+    brings the band in one player at a time, and a song can pick up where it left off.
+  - **They leave.** `songWav()` writes a WAV with loop points inside; `songMidi()` writes a MIDI
+    file with a track per part.
+  - The drums are this library's own.
+- **[A page to hear them on](https://cportka.github.io/8bit-sfx/songs.html)**, which draws the
+  score as it plays.
+- `node scripts/generate.mjs --song NAME…` writes a `.wav` and a `.mid`.
+
+How songs sound may still be improved in a minor release; see Stability in the README.
+
+### Fixed
+
+- `SfxPlayer.resume()` now wakes Safari after a phone call or a lock screen. Safari calls that
+  state `interrupted`, and only `suspended` was being handled, so sound stayed off.
+- Testing page: asks iPhones to play even in silent mode (Safari 16.4 and later).
+
 ## [1.1.0] - 2026-12-24
 
 Everything [Forward Ho!](https://github.com/cportka/forward-ho) had to settle for something

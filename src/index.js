@@ -200,7 +200,8 @@ export class SfxPlayer {
       if (!Ctx) return;
       this.context = new Ctx();
     }
-    if (this.context.state === 'suspended') this.context.resume();
+    // Safari says 'interrupted' after a phone call or a lock screen, and needs the same nudge
+    if (this.context.state === 'suspended' || this.context.state === 'interrupted') this.context.resume();
   }
 
   /** Synthesize (and cache) an AudioBuffer. Optional — play() does it lazily. */

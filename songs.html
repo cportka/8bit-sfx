@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8bit-sfx songs</title>
+<meta name="description" content="4,444 looping chip songs, composed and synthesized in your browser. The number picks the tune; the style picks how it's played.">
+<style>
+  :root {
+    --bg: #16121f; --panel: #201a2e; --ink: #e8e2f4; --dim: #a197bb; --line: #3a3152;
+    /* the band: each part has one colour everywhere on the page */
+    --lead: #ffc95c; --counter: #ee96d6; --chords: #7fb4ee; --bass: #6fd39a; --beat: #e8e2f4;
+    /* the clothes: set from the style that's playing */
+    --ground: #2a2440; --tint: #c9b8ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink); line-height: 1.5;
+    font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: .95rem;
+  }
+  header, main, footer { max-width: 62rem; margin: 0 auto; padding: 0 1.25rem; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding-top: 1.1rem; padding-bottom: .7rem; }
+  h1 { font-size: 1.15rem; margin: 0; }
+  h2 { font-size: .95rem; margin: 0; }
+  a { color: #c792ea; }
+  p { margin: 0; max-width: 62ch; }
+
+  /* The score and the play button stay in view while you try styles below them. */
+  .stage { background: var(--bg); margin: 0 -1.25rem; }
+  .score { background: var(--ground); transition: background-color .5s; }
+  canvas { display: block; width: 100%; height: clamp(190px, 33vh, 340px); }
+  @media (min-height: 38rem) { .stage { position: sticky; top: 0; z-index: 1; } }
+  .form { display: flex; gap: 3px; padding: 0 0 0; height: 6px; background: var(--bg); }
+  .form i { background: var(--line); position: relative; }
+  .form i::after { content: ""; position: absolute; inset: 0; background: var(--tint); transform-origin: left; transform: scaleX(var(--done, 0)); }
+
+  .now { display: flex; justify-content: space-between; gap: 1rem; align-items: center; padding: .7rem 1.25rem; border-bottom: 1px solid var(--line); }
+  .now .name { font-size: 1.4rem; line-height: 1.2; font-weight: 700; color: var(--tint); overflow-wrap: anywhere; }
+  #about { color: var(--dim); font-size: .85rem; min-height: 3em; padding: .8rem 0 1.1rem; box-sizing: content-box; }
+
+  button, input[type=text] {
+    font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+    min-height: 2.75rem; padding: .4rem .9rem;
+  }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--tint); }
+  :focus-visible { outline: 3px solid var(--tint); outline-offset: 2px; }
+  #play { background: var(--tint); color: #16121f; border-color: var(--tint); font-weight: 700; min-width: 6.5rem; }
+  #play:disabled { opacity: 1; background: var(--panel); color: var(--dim); border-color: var(--line); cursor: progress; }
+
+  section { padding: 1.1rem 0; border-top: 1px solid var(--line); }
+  #about + .two section { border-top: 0; padding-top: 0; }
+  #about + .two section + section { border-top: 1px solid var(--line); padding-top: 1.1rem; }
+  section > p { color: var(--dim); font-size: .85rem; margin: .1rem 0 .8rem; }
+  .tune { display: flex; gap: .5rem; max-width: 26rem; }
+  #suffix { flex: 1; min-width: 4rem; font-size: 1.3rem; font-weight: 700; text-align: center; padding: .2rem .3rem; }
+  .step { min-width: 2.9rem; font-size: 1.2rem; }
+  .styles { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr)); gap: .45rem; }
+  .styles button { padding: .4rem .3rem; border-left: 6px solid var(--own); }
+  .styles button[aria-pressed=true] { background: var(--own); border-color: var(--own-light); color: #fff; font-weight: 700; }
+
+  input[type=range] { width: 100%; height: 2.4rem; margin: 0; accent-color: var(--tint); background: none; }
+  .band { display: flex; justify-content: space-between; gap: .3rem; font-size: .8rem; list-style: none; margin: 0; padding: 0; }
+  .band li { flex: 1; text-align: center; padding-top: .4rem; border-top: 5px solid var(--c); opacity: calc(.38 + .62 * var(--in, 1)); }
+  .save { display: flex; flex-wrap: wrap; gap: .5rem; }
+  pre { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: .9rem 1rem; overflow-x: auto; margin: 0; font-size: .85rem; line-height: 1.6; }
+  footer { color: var(--dim); font-size: .85rem; padding-top: 1.1rem; padding-bottom: 2.5rem; }
+
+  @media (min-width: 52rem) {
+    .stage { margin: 0; }
+    .now { padding-left: 0; padding-right: 0; }
+    .two { display: grid; grid-template-columns: 1fr 1.6fr; gap: 0 2.5rem; }
+    #about + .two section + section { border-top: 0; padding-top: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .score { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>8bit-sfx songs</h1>
+  <a href="./">the sounds</a>
+</header>
+<main>
+  <div class="stage">
+    <div class="score">
+      <canvas id="roll" role="img" aria-label="Score"></canvas>
+      <div class="form" id="form" aria-hidden="true"></div>
+    </div>
+    <div class="now">
+      <div class="name" id="name">town_042</div>
+      <button id="play" type="button">Play</button>
+    </div>
+  </div>
+  <p id="about" role="status">&nbsp;</p>
+
+  <div class="two">
+    <section aria-labelledby="tune-title">
+      <h2 id="tune-title">Tune</h2>
+      <p>The number is the melody. Keep it, change the style, and you'll hear the same tune somewhere else. Any word works too.</p>
+      <div class="tune">
+        <button class="step" id="down" type="button" aria-label="Previous tune">−</button>
+        <input type="text" id="suffix" value="042" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Tune number or word">
+        <button class="step" id="up" type="button" aria-label="Next tune">+</button>
+        <button id="any" type="button">Random</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="style-title">
+      <h2 id="style-title">Style</h2>
+      <p id="character">&nbsp;</p>
+      <div class="styles" id="styles" role="group" aria-labelledby="style-title"></div>
+    </section>
+  </div>
+
+  <section aria-labelledby="band-title">
+    <h2 id="band-title">Band</h2>
+    <p>Bring players in as the action builds, or send them home. Games do this with one number.</p>
+    <input type="range" id="intensity" min="0" max="100" value="100" aria-labelledby="band-title" aria-valuetext="everyone">
+    <ul class="band" id="band">
+      <li data-stem="chords" style="--c: var(--chords)">chords</li>
+      <li data-stem="bass" style="--c: var(--bass)">bass</li>
+      <li data-stem="lead" style="--c: var(--lead)">tune</li>
+      <li data-stem="beat" style="--c: var(--beat)">drums</li>
+      <li data-stem="counter" style="--c: var(--counter)">second voice</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="save-title">
+    <h2 id="save-title">Save it</h2>
+    <p id="saved" role="status">The looping WAV has loop points inside that game engines read. The MIDI file has a track per part.</p>
+    <div class="save">
+      <button id="wav-loop" type="button">WAV that loops</button>
+      <button id="wav-listen" type="button">WAV to listen to</button>
+      <button id="midi" type="button">MIDI</button>
+    </div>
+  </section>
+
+  <section aria-labelledby="code-title">
+    <h2 id="code-title">Use it</h2>
+    <p><code>npm install 8bit-sfx</code>, then:</p>
+    <pre><code id="code"></code></pre>
+  </section>
+</main>
+<footer>
+  <p>Nothing here is a recording. A song is composed from its name, then played by oscillators and by
+     <a href="./">the library's own drums</a>. The same name gives the same song every time.
+     <a href="https://github.com/cportka/8bit-sfx">Code and docs on GitHub</a>. No sound on an iPhone?
+     Turn off silent mode.</p>
+</footer>
+
+<script type="module">
+import {
+  MusicPlayer, STEMS, STYLES, describeSong, score as composeSong, songMidi, songWav, styleCharacter,
+} from './src/music/index.js';
+import { stemLevel } from './src/music/player.js';
+
+const $ = (id) => document.getElementById(id);
+
+// What each style wears: a hue and how strongly, for the ground the score sits on.
+const WEARS = {
+  title: [262, 45], town: [32, 42], shop: [172, 45], overworld: [128, 38], forest: [152, 45], desert: [40, 62],
+  snow: [205, 32], sea: [195, 60], sky: [214, 60], space: [242, 48], cave: [222, 16], castle: [278, 14],
+  haunt: [90, 22], stealth: [230, 30], puzzle: [312, 42], battle: [356, 52], boss: [342, 68], chase: [18, 66],
+  victory: [48, 66], gameover: [250, 8], lament: [226, 34], credits: [288, 40],
+};
+const ground = (s, light = 17) => `hsl(${WEARS[s][0]} ${WEARS[s][1]}% ${light}%)`;
+const tint = (s) => `hsl(${WEARS[s][0]} ${Math.min(90, WEARS[s][1] + 25)}% 78%)`;
+
+const COLOUR = Object.fromEntries(STEMS.map((s) => [s, getComputedStyle(document.documentElement).getPropertyValue(`--${s}`).trim()]));
+
+const music = new MusicPlayer();
+let style = 'town';
+let suffix = '042';
+let song = null; // the score on screen
+let busy = 0;
+
+// --- the score --------------------------------------------------------------
+
+const canvas = $('roll');
+const g = canvas.getContext('2d');
+const levels = Object.fromEntries(STEMS.map((s) => [s, 1]));
+
+/** Draw one section at a time, eight bars across, with everything already heard at full strength. */
+function draw() {
+  const ratio = Math.min(3, devicePixelRatio || 1);
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
+    canvas.width = Math.round(w * ratio);
+    canvas.height = Math.round(h * ratio);
+  }
+  g.setTransform(ratio, 0, 0, ratio, 0, 0);
+  g.clearRect(0, 0, w, h);
+  if (!song) return;
+
+  const playing = music.current === song.name ? music.position : null;
+  const tick = playing ? playing.seconds / song.secondsPerTick : -1;
+  const section = playing ? song.sections.findLast((s) => s.bar <= playing.bar) : song.sections.find((s) => s.name === 'tune');
+  const from = section.bar * song.barTicks;
+  const span = section.bars * song.barTicks;
+  const to = from + span;
+
+  const pad = 10;
+  const top = 26;
+  const drums = 26;
+  const bottom = h - drums - 12;
+  const X = (t) => pad + ((t - from) / span) * (w - pad * 2);
+  // the same pitch range for every song, so tunes can be compared by eye
+  const lowest = 28;
+  const highest = 92;
+  const step = (bottom - top) / (highest - lowest);
+  const Y = (m) => bottom - (Math.min(highest, m) - lowest) * step;
+
+  // bar lines, and the chord over each change
+  g.font = '12px ui-monospace, Menlo, Consolas, monospace';
+  g.textBaseline = 'middle';
+  for (let b = 0; b <= section.bars; b++) {
+    g.fillStyle = 'rgba(255,255,255,.12)';
+    g.fillRect(Math.round(X(from + b * song.barTicks)), top - 6, 1, h - top - 4);
+  }
+  let clear = 0;
+  for (const c of song.chords) {
+    if (c.t < from || c.t >= to) continue;
+    const x = X(c.t) + 3;
+    if (x < clear) continue; // no room for this one on a narrow screen
+    const now = tick >= c.t && tick < c.t + c.d;
+    g.fillStyle = now ? '#fff' : 'rgba(255,255,255,.72)';
+    g.fillText(c.symbol, x, 12);
+    clear = x + g.measureText(c.symbol).width + 5;
+  }
+
+  const thick = { chords: Math.max(2, step), bass: Math.max(3, step * 1.5), counter: Math.max(3, step * 1.4), lead: Math.max(4, step * 2) };
+  for (const part of ['chords', 'bass', 'counter', 'lead']) {
+    g.fillStyle = COLOUR[part];
+    for (const n of song.parts[part]) {
+      if (n.t + n.d <= from || n.t >= to) continue;
+      const heard = tick >= n.t;
+      const sounding = heard && tick < n.t + n.d;
+      g.globalAlpha = (tick < 0 ? 0.85 : heard ? 1 : 0.42) * (0.18 + 0.82 * levels[part]);
+      const x = X(Math.max(from, n.t));
+      const y = Y(n.m) - thick[part] / 2;
+      const len = Math.max(2, X(Math.min(to, n.t + n.d)) - x - 1.5);
+      const grow = sounding ? 1.5 : 0;
+      g.clearRect(x, y - grow, len, thick[part] + grow * 2); // so a unison doesn't show through
+      g.fillRect(x, y - grow, len, thick[part] + grow * 2);
+    }
+  }
+  const row = { kick: 2, tomLow: 2, tom: 2, snare: 1, rim: 1, block: 1, conga: 1, tomMid: 1, tomHigh: 1, hat: 0, open: 0, shaker: 0, tambourine: 0, crash: 0 };
+  g.fillStyle = COLOUR.beat;
+  for (const hit of song.parts.beat) {
+    if (hit.t < from || hit.t >= to) continue;
+    const near = tick >= hit.t && tick < hit.t + 40;
+    g.globalAlpha = (tick < 0 ? 0.6 : tick >= hit.t ? 0.95 : 0.35) * (0.15 + 0.85 * levels.beat) * (0.45 + 0.55 * hit.v);
+    const size = near ? 6 : 4;
+    g.fillRect(X(hit.t) - (size - 4) / 2, h - drums - 1 + row[hit.drum] * 9 - (size - 4) / 2, size, size);
+  }
+  g.globalAlpha = 1;
+  if (tick >= 0) {
+    g.fillStyle = '#fff';
+    g.fillRect(Math.round(X(tick)), top - 6, 2, h - top + 2);
+  }
+
+  // how far through the whole song, section by section
+  [...$('form').children].forEach((bar, i) => {
+    const s = song.sections[i];
+    const done = tick < 0 ? 0 : (tick - s.bar * song.barTicks) / (s.bars * song.barTicks);
+    bar.style.setProperty('--done', Math.max(0, Math.min(1, done)).toFixed(3));
+  });
+}
+
+let frame = 0;
+function animate() {
+  cancelAnimationFrame(frame);
+  const loop = () => {
+    draw();
+    if (music.current) frame = requestAnimationFrame(loop);
+  };
+  loop();
+}
+new ResizeObserver(draw).observe(canvas);
+
+// --- choosing ---------------------------------------------------------------
+
+const nameOf = () => `${style}_${suffix}`;
+
+/** Put a song on the page without playing it. */
+function show() {
+  song = composeSong(nameOf());
+  suffix = song.suffix;
+  document.documentElement.style.setProperty('--ground', ground(style));
+  document.documentElement.style.setProperty('--tint', tint(style));
+  $('name').textContent = song.name;
+  $('about').textContent = describeSong(song.name);
+  $('character').textContent = `${style}: ${styleCharacter(style)}.`;
+  canvas.setAttribute('aria-label', `Score of ${song.name}: ${describeSong(song.name)}`);
+  $('form').replaceChildren(...song.sections.map((s) => {
+    const bar = document.createElement('i');
+    bar.style.flex = s.bars;
+    return bar;
+  }));
+  for (const b of $('styles').children) b.setAttribute('aria-pressed', b.dataset.style === style);
+  if (document.activeElement !== $('suffix')) $('suffix').value = suffix;
+  $('code').textContent = [
+    "import { MusicPlayer } from '8bit-sfx/music';",
+    '',
+    'const music = new MusicPlayer();',
+    `music.play('${song.name}');      // from a tap or a key press`,
+    `music.play('${style === 'battle' ? 'town' : 'battle'}_${suffix}');  // same tune, comes in on the beat`,
+    'music.intensity = 0.5;       // chords, bass and tune; 1 is everyone',
+  ].join('\n');
+  history.replaceState(null, '', `#${encodeURIComponent(song.name)}`);
+  draw();
+}
+
+const label = () => { $('play').textContent = busy ? 'Composing' : music.current ? 'Stop' : 'Play'; $('play').disabled = Boolean(busy) && !music.current; };
+
+/** Play what's on the page. If something is playing, the new song takes over on its next beat. */
+async function play() {
+  const wanted = nameOf();
+  music.resume(); // has to happen inside the tap
+  if (!music.context) {
+    $('about').textContent = 'This browser has no Web Audio, so it can only show the score.';
+    return;
+  }
+  busy++;
+  label();
+  try {
+    await music.play(wanted);
+  } catch (err) {
+    $('about').textContent = `Couldn't play ${wanted}: ${err.message}`;
+  } finally {
+    busy--;
+    label();
+  }
+  animate();
+}
+
+function stop() {
+  music.stop({ fade: 0.6 });
+  label();
+  draw();
+}
+
+/** Change something: keep playing if we were, otherwise just look. */
+function change(next, start = false) {
+  if (next.style) style = next.style;
+  if (next.suffix !== undefined) suffix = next.suffix;
+  const wasPlaying = music.current || busy;
+  show();
+  if (wasPlaying || start) play();
+}
+
+for (const s of STYLES) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = s;
+  b.dataset.style = s;
+  b.title = styleCharacter(s);
+  b.style.setProperty('--own', ground(s, 30));
+  b.style.setProperty('--own-light', tint(s));
+  b.addEventListener('click', () => change({ style: s }, true)); // picking a style is asking to hear it
+  $('styles').append(b);
+}
+
+$('play').addEventListener('click', () => (music.current ? stop() : play()));
+
+const tidy = (text) => text.trim().replace(/\s+/g, ' ');
+const nudge = (by) => {
+  const n = /^\d+$/.test(suffix) ? Number(suffix) : by > 0 ? -1 : 0;
+  change({ suffix: String((((n + by) % 1000) + 1000) % 1000).padStart(3, '0') });
+  $('suffix').value = suffix;
+};
+$('up').addEventListener('click', () => nudge(1));
+$('down').addEventListener('click', () => nudge(-1));
+$('any').addEventListener('click', () => {
+  change({ suffix: String(Math.floor(Math.random() * 202)).padStart(3, '0') });
+  $('suffix').value = suffix;
+});
+let typing = 0;
+$('suffix').addEventListener('input', () => {
+  clearTimeout(typing);
+  typing = setTimeout(() => { if (tidy($('suffix').value)) change({ suffix: tidy($('suffix').value) }); }, 450);
+});
+$('suffix').addEventListener('change', () => { $('suffix').value = suffix; });
+
+$('intensity').addEventListener('input', () => {
+  const x = $('intensity').value / 100;
+  music.intensity = x;
+  const inBand = [];
+  for (const li of $('band').children) {
+    const level = stemLevel(li.dataset.stem, x);
+    levels[li.dataset.stem] = level;
+    li.style.setProperty('--in', level.toFixed(2));
+    if (level > 0.5) inBand.push(li.textContent);
+  }
+  $('intensity').setAttribute('aria-valuetext', inBand.length === 5 ? 'everyone' : inBand.join(', '));
+  if (!music.current) draw();
+});
+
+// --- saving -----------------------------------------------------------------
+
+async function save(make, file, type) {
+  $('saved').textContent = `Making ${file}…`;
+  await new Promise((r) => { setTimeout(r, 30); }); // let that show before the work starts
+  const url = URL.createObjectURL(new Blob([make()], { type }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = file;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  $('saved').textContent = `Saved ${file}.`;
+}
+const fileName = () => song.name.replace(/[^\w-]+/g, '-');
+$('wav-loop').addEventListener('click', () => save(() => songWav(song.name), `${fileName()}.wav`, 'audio/wav'));
+$('wav-listen').addEventListener('click', () => save(() => songWav(song.name, { loops: 2, fade: 5 }), `${fileName()}-twice-round.wav`, 'audio/wav'));
+$('midi').addEventListener('click', () => save(() => songMidi(song.name), `${fileName()}.mid`, 'audio/midi'));
+
+// --- start ------------------------------------------------------------------
+
+// Safari treats web audio like a ringtone unless told it's the point of the page.
+if (navigator.audioSession) navigator.audioSession.type = 'playback';
+
+function fromLink() {
+  let hash = location.hash;
+  try { hash = decodeURIComponent(hash); } catch { /* a stray % in the link: use it as it is */ }
+  const [, s, rest] = /^#([a-z]+)_(.+)$/.exec(hash) ?? [];
+  if (s && STYLES.includes(s)) {
+    style = s;
+    suffix = tidy(rest).slice(0, 40);
+  }
+}
+fromLink();
+addEventListener('hashchange', () => { fromLink(); change({}); });
+show();
+$('suffix').value = suffix;
+</script>
+</body>
+</html>

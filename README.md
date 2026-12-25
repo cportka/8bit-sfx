@@ -1,16 +1,17 @@
 # 8bit-sfx
 
-**Version:** 1.1.0
+**Version:** 1.2.0
 
-**10,100 chip sound effects across 50 categories — synthesized on demand, not downloaded.**
+**10,100 chip sound effects and 4,444 songs — synthesized on demand, not downloaded.**
 There are no audio files in this package. Every effect is a deterministic function of its
 name, so `render('kick_003')` produces the same samples in a browser, in Node, today and
 in five years. Game SFX *and* musical sound design, every effect carrying a catalog
 description so you can find what you need by reading instead of auditioning.
 MIT licensed — use them in anything.
 
-**Try them: <https://cportka.github.io/8bit-sfx/>** — the whole library, synthesized live
-in your browser as you click.
+**Try the sounds: <https://cportka.github.io/8bit-sfx/>** — the whole library, synthesized live
+in your browser as you click.<br>
+**Try the songs: <https://cportka.github.io/8bit-sfx/songs.html>** — watch the score while it plays.
 
 ## Install & use
 
@@ -40,8 +41,9 @@ sfx.stop(hum);                                      // and down, with a short fa
 ```
 
 Dependency-free and build-free — pure ES modules, no bundler required, no assets to copy,
-TypeScript types included. The package is a **460 kB download** (3.7 MB unpacked): ~960 KB of
-engine plus the 2.7 MB catalog. No audio ships.
+TypeScript types included. The package is a **500 kB download** (3.8 MB unpacked), most of it
+the catalog. No audio ships. The songs are a separate import, so a game that only wants sounds
+never loads them.
 
 ### API
 
@@ -160,6 +162,83 @@ The `rpg` category also contains the complete sound set of
 game's Web Audio engine, keeping their event names (`rpg_levelup`, `rpg_menu-open`, …) and
 the game's intended relative loudness in the catalog's `gain` field.
 
+## Songs
+
+```js
+import { MusicPlayer } from '8bit-sfx/music';
+
+const music = new MusicPlayer();
+music.resume();                    // from a tap or a key press, like any web audio
+music.play('town_042');            // composed, synthesized and looping
+music.play('battle_042');          // the same tune, and it comes in on the beat
+music.play('town_042', { from: 'where it left off' });
+music.intensity = 0.5;             // chords, bass and tune; 1 is the whole band
+music.stop();
+```
+
+A song's name is a style and a number. **The style decides how it's played** — tempo, harmony,
+metre, drums, instruments — and **the number decides the tune**. So `town_042`, `battle_042` and
+`lament_042` are one melody going through a story, and a number is a whole soundtrack:
+`soundtrack(42)` lists it. Numbers run from 000 to 201 in each style, 4,444 songs in all, but the
+part after the underscore can be anything: `sea_hollow creek` is a song too.
+
+<!-- SONGS-TABLE -->
+| Style | Character |
+|---|---|
+| `title` | main themes that stand up straight, with a big middle |
+| `town` | friendly places to be: easy tempos, warm chords, light feet |
+| `shop` | jaunty little swings for browsing shelves |
+| `overworld` | setting-off music, brisk and open |
+| `forest` | dappled and watchful, turning over the same few chords |
+| `desert` | heat haze and hand drums, with the second note flattened |
+| `snow` | cold, bright and quiet; bells with room around them |
+| `sea` | rolling six-eight, half shanty and half horizon |
+| `sky` | high, wide and weightless, with the fourth raised |
+| `space` | slow orbits: long chords, small lights, not much ground |
+| `cave` | drips, echoes and not enough light |
+| `castle` | stone halls and counterpoint, organ and harpsichord |
+| `haunt` | a waltz in a house that should be empty |
+| `stealth` | low riffs and held breath |
+| `puzzle` | ticking, tidy and a little pleased with itself |
+| `battle` | fast and decisive, with the bass doing the running |
+| `boss` | something large, in a scale that leans on you |
+| `chase` | no time to look behind you |
+| `victory` | the fanfare, then the part you count the loot to |
+| `gameover` | eight or so quiet bars to think about what went wrong |
+| `lament` | for the scene nobody skips |
+| `credits` | everyone who made this, in order of appearance |
+
+**In a game.** `play()` is safe to call every time a room is entered: asking for the song that's
+already playing does nothing. A song takes a moment to render the first time (around half a second
+on a laptop, a few seconds on a phone). That happens in short slices, so the game keeps running;
+call `await music.prepare('battle_042')` while the level loads and it will start at once later.
+`intensity` brings the band in one player at a time, and `position` gives the bar, beat and
+section for anything that should move with the music. Pass `destination` to route it through your
+own mixer.
+
+**As files.** `songWav(name)` is a 44.1 kHz stereo WAV with loop points inside, which game engines
+read; `songWav(name, { loops: 2 })` goes round twice and fades. `songMidi(name)` is a MIDI file
+with a named track per part, so a song can be finished in Logic or anything else. From a terminal:
+
+```sh
+node scripts/generate.mjs --song town_042 battle_042     # writes a .wav and a .mid of each
+```
+
+| | |
+|---|---|
+| `new MusicPlayer({ volume, intensity, destination, keep })` | `play`, `prepare`, `stop`, `resume`, `volume`, `intensity`, `current`, `position` |
+| `describeSong(name)` / `songInfo(name)` | what a song is: key, tempo, metre, chords, sections, length |
+| `score(name)` | every note, as data |
+| `renderSong(name)` / `renderStems(name)` | stereo samples, or the five parts separately, with loop points |
+| `songWav(name, { loops, fade, intensity })` / `songMidi(name)` | files |
+| `STYLES` / `songNames()` / `soundtrack(n)` | what there is |
+
+**How they're written.** The tune is a shape (scale steps and a rhythm written out in three
+metres), so it survives a change of key, mode or metre. The style brings hand-written chord
+progressions, and the composer picks one that suits the tune, then finds the line closest to the
+theme that sits well on those chords. Bass, accompaniment, a second voice and drums are written
+around it. The drums are this library's own `kick`, `snare`, `hihat`, `tom`, `cymbal` and `perc`.
+
 ## Exporting WAV files (optional)
 
 The library never needs files, but you can have them:
@@ -190,9 +269,12 @@ Chrome, Firefox and WebKit.
 
 ## Stability
 
-1.0.0 is a stable API commitment: the exported functions, the manifest entry shape, and
-effect naming are covered by SemVer. Effects only ever get appended — existing names keep
-their sound.
+The exported functions, the manifest entry shape, and effect naming are covered by SemVer.
+Effects only ever get appended — existing names keep their sound.
+
+Songs are new in 1.2, and make one smaller promise for now: the same name gives the same song
+within a version, but how songs *sound* may still be improved in a minor release. If a soundtrack
+has to stay exactly as it is, export it.
 
 ## License
 
