@@ -26,6 +26,8 @@ test('every catalog entry is complete and well-formed', () => {
     assert.ok(e.duration_s > 0, `non-positive duration: ${e.file}`);
     assert.ok(e.duration_s < 5, `implausibly long (${e.duration_s}s): ${e.file}`);
     assert.equal(e.sample_rate, 22050);
+    assert.ok(e.peak > 0.05 && e.peak <= 1, `odd peak ${e.peak}: ${e.file}`);
+    assert.ok(e.rms > 0 && e.rms <= e.peak, `odd rms ${e.rms}: ${e.file}`);
     assert.ok(e.description?.length >= 15, `missing/thin description: ${e.file}`);
   }
 });
@@ -41,8 +43,8 @@ test('descriptions distinguish effects within every category', () => {
 });
 
 test('the catalog is not stale — a sample re-derives from live synthesis', () => {
-  // Every 37th effect: ~240 spread across all 44 categories, which catches a
-  // catalog built before a generator changed without re-synthesizing all 8888.
+  // Every 37th effect: ~270 spread across all 50 categories, which catches a
+  // catalog built before a generator changed without re-synthesizing the lot.
   const names = effectNames();
   for (let i = 0; i < names.length; i += 37) {
     const name = names[i];

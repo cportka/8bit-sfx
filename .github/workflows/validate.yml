@@ -4,15 +4,33 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
       - name: Run tests
-        run: |
-          if [ -f tests/run-tests.sh ]; then
-            bash tests/run-tests.sh
-          else
-            echo "No tests/run-tests.sh found; nothing to validate."
-          fi
+        run: bash tests/run-tests.sh   # no fallback: a missing runner has to be red
+
+  # The same name must give the same samples everywhere, so check every sound on older engines too.
+  same-sound-everywhere:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [18, 20]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node tests/golden.mjs

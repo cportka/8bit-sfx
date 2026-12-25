@@ -1,103 +1,94 @@
 # npm package status & release guide
 
-**Package name:** `8bit-sfx` · **This version:** 1.0.0 · **Registry status: PUBLISHED** —
-`0.4.1` is live on npm (`latest`); **1.0.0 is prepared here and awaits your `npm publish`.**
+**Package name:** `8bit-sfx` · **This version:** 1.1.0 · **On npm:** `1.0.0` is `latest`
+(published 2026-08-02); 1.1.0 is prepared here and waits for a release.
 
 <https://www.npmjs.com/package/8bit-sfx>
 
-```sh
-npm install 8bit-sfx          # the registry (how pixel-rpg consumes it)
-```
+## Publishing
 
-## What 1.0.0 means
+`main` is not what people install. `npm install 8bit-sfx` gives them the last version you
+published, so a merge changes nothing for them until you do one of these.
 
-1.0.0 is the **stable API commitment**: the full ESM surface (21 exports — `render`,
-`renderPcm`, `renderWav`, `describe`, `describeFull`, `duration`, `effectNames`,
-`categoryCharacter`, `loadManifest`, `soundUrl`, `SfxPlayer`, `COUNT`, `CATEGORIES`,
-`GAME_CATEGORIES`, `MUSIC_CATEGORIES`, `GENERATED_COUNTS`, `VARIATIONS`, `PORTED_NAMES`,
-`SR`/`SAMPLE_RATE`, `padIndex`), the manifest entry shape (`file`, `category`,
-`description`, `duration_s`, `sample_rate`, plus `label`/`gain` on ported sounds), and
-effect naming are now covered by SemVer: breaking any of them requires 2.0.0. Existing
-effect **names keep their audio** — the generator is seeded per effect name, so effects
-only ever get appended, never re-rolled.
+### From GitHub (works from a phone, no codes to type)
 
-## What the published package contains
+**Once, ever.** Tell npm to trust this repository. Sign in at npmjs.com, then **Packages →
+8bit-sfx → Settings → Trusted publishing**. Choose **GitHub Actions** and fill in, exactly (it is
+case-sensitive, and npm only notices a typo when you publish):
 
-The `files` field ships `src/` (the engine — ~200 KB of JavaScript), `sfx/manifest.json`
-(the catalog), `scripts/generate.mjs`, and `CHANGELOG.md`: a **377 kB tarball / 3.0 MB unpacked**, of
-which the catalog is nearly all.
+| Field | Value |
+|---|---|
+| Organization or user | `cportka` |
+| Repository | `8bit-sfx` |
+| Workflow filename | `publish.yml` |
+| Environment name | *(leave empty)* |
+| Allowed actions | allow publishing directly with **`npm publish`** |
 
-**No audio files ship.** Effects are synthesized on demand from the engine, so 8888 sounds
-cost kilobytes of code rather than ~130 MB of WAVs — the reason 1.0.0 exists in this shape.
-Consumers who want files run `npm run generate` (or the ⬇ button on the testing page). Inspect
-exactly what would ship with:
+Do this just before a release: npm drops a trusted publisher that hasn't published anything
+within two days of being added, and you would have to add it again.
 
-```sh
-npm pack --dry-run
-```
+**Each release.**
 
-## How to update the package (any change)
+1. Merge the PR that bumps the version (`package.json`, `CHANGELOG.md` and the README's
+   `**Version:**` line; the tests insist they agree).
+2. On GitHub: **Releases → Draft a new release → Choose a tag**, type `vX.Y.Z` to match
+   `package.json`, **Create new tag**, then **Publish release**.
+3. The `publish` workflow checks that the tag matches, runs the tests and publishes. Watch it
+   under **Actions**; it takes a few minutes.
 
-Per the Portka standard (see `.claude/CLAUDE.md`), every change follows the same loop —
-Claude Code does these steps automatically when working in this repo:
+**To rehearse** without publishing: **Actions → publish → Run workflow**. It does everything
+except the upload. (Releases marked *pre-release* are treated as rehearsals too. A rehearsal of a
+version that is already on npm stops with "cannot publish over": that's npm's own check.)
 
-1. Branch from `main`; make the change. If sounds changed, regenerate: `npm run generate`
-   (deterministic — unchanged categories stay byte-identical).
-2. Bump the SemVer version in **`package.json`** (the single source of truth), add a
-   `## [x.y.z]` section to `CHANGELOG.md`, and match the `**Version:**` line in
-   `README.md`. `tests/run-tests.sh` fails if these disagree (the manifest's `version`
-   stamp is regenerated from `package.json` and asserted by the JS tests).
-3. `npm test` locally, open a PR, let the `validate` workflow go green, merge.
+Once this has worked, you can close the older door: package **Settings → Publishing access →
+Require two-factor authentication and disallow tokens**. Trusted publishing is unaffected.
 
-## How to publish to npm (owner's manual step)
-
-Publishing — like tagging — is **never done by the agent**; it is the outward-facing
-release step reserved for the owner:
+### From a laptop
 
 ```sh
 git checkout main && git pull            # publish exactly what was merged
-npm test                                 # belt and braces
-npm login                                # first time on this machine (account: your npm user)
-npm publish --otp=XXXXXX                 # XXXXXX = the 6-digit code from your authenticator app
+npm test
+npm login                                # first time on this machine
+npm publish                              # npm asks for your 2FA code, or opens the browser for it
 ```
 
-### If you get `E403 … Two-factor authentication or granular access token with bypass 2fa enabled is required`
+Then tag it: `git tag v1.1.0 && git push origin v1.1.0`. If the GitHub route above is set up,
+don't also publish a *GitHub Release* for a version you published this way: its workflow would
+fail trying to publish the same version twice. Harmless, but red.
 
-That error is npm's registry policy, not a problem with the package: **npm refuses
-publishes from accounts without 2FA** (and from legacy/classic tokens). Two ways out —
-do ONE of them:
+### When it goes wrong
 
-1. **Enable 2FA on the account** (the recommended path):
-   - <https://www.npmjs.com/settings/~/security> (npmjs.com → avatar → *Account
-     Settings* → *Two-Factor Authentication*) → enable **Authorization and Publishing**
-     with an authenticator app (or a passkey).
-   - Then re-run `npm login` (the browser flow picks up the 2FA) and publish with the
-     current 6-digit code: `npm publish --otp=123456`. Without `--otp`, npm may prompt
-     for the code or open a browser confirmation — either is fine.
-2. **Granular access token with 2FA bypass** (for CI/automation): npmjs.com → *Access
-   Tokens* → *Generate New Token* → **Granular Access Token**, scope it to the
-   `8bit-sfx` package with *Read and write* permission, and check **Bypass two-factor
-   authentication**. Then publish with it:
-   `NPM_CONFIG_//registry.npmjs.org/:_authToken=npm_XXXX npm publish`
-   (or put the token in `~/.npmrc` as `//registry.npmjs.org/:_authToken=npm_XXXX`).
-   Treat the token like a password; prefer option 1 for publishes from your laptop.
+| You see | It means |
+|---|---|
+| `ENEEDAUTH` in the workflow | npm doesn't recognise the workflow. A field above has a typo or different capitals, or the trusted publisher expired. Delete it and add it again. |
+| `This release is tagged … but package.json says …` | The tag doesn't match. Delete the release *and its tag*, then make it again with the right one. |
+| `E403 … cannot publish over the previously published versions` | That version is already on npm. Versions can't be reused; bump it. |
+| `E403 … Two-factor authentication or granular access token … is required` | From a laptop only: turn on 2FA at npmjs.com → Account → Two-Factor Authentication, then `npm login` again. The version number was not used up. |
 
-- The **first** publish claims the free name and creates the package page; add
-  `--access public` explicitly if npm prompts (unscoped packages default to public).
-- npm rejects re-publishing an existing version — the version bump in step 2 of the
-  update loop is what makes `npm publish` possible. A publish that died with E403 did
-  NOT consume the version; re-running with 2FA sorted will work without a new bump.
-- After publishing, tag the release (`git tag v1.0.0 && git push origin v1.0.0`) and cut
-  the GitHub Release from the web UI, per the standard.
-- Consider `npm publish --provenance` when publishing from GitHub Actions in the future;
-  from a laptop, plain `npm publish` is fine.
+## After publishing
 
-## After publishing 1.0.0
+Check it landed: `npm view 8bit-sfx version`, or look for the green tick on the package page.
 
-- **pixel-rpg needs a follow-up:** its devDependency is `^0.4.1`, and a caret range on a
-  `0.x` version will **not** resolve to `1.0.0`. Bump it to `^1.0.0` and delete the now-empty
-  `PENDING_PORT` set in `tests/sfx-package.test.mjs` (all 28 game sounds ship as of 1.0.0, so
-  that test fails on purpose until the list goes).
-- From here SemVer is strict: new categories/effects are MINOR, renames or manifest-shape
-  changes are MAJOR. The 44 × 202 uniform shape is asserted by the test suite, so growing the
-  library means growing every category together.
+Projects that use it:
+
+- **Forward Ho!** depends on `^1.0.0`, so any 1.x fits: `npm update 8bit-sfx`, commit the
+  lockfile. From 1.1.0 the package has its own types, so `src/types/8bit-sfx.d.ts` can go.
+- **pixel-rpg** carries a copy of three files in `vendor/8bit-sfx/` and tests that they match the
+  package byte for byte. 1.1.0 didn't touch those files, so there is nothing to do.
+- Anyone still on `^0.4.1` has to move to `^1.0.0` by hand; a caret never crosses from 0.x to 1.x.
+
+## What the version number promises
+
+Since 1.0.0 the exported functions, the shape of a catalog entry and the effect names are covered
+by SemVer. New categories, new fields and new options are **minor**; renaming or removing
+anything is **major**. Existing **names keep their audio**: `tests/golden.json` holds a digest
+of every category, and there is no option to overwrite one.
+
+Every category holds the same number of effects (202), and the tests check it.
+
+## What the package contains
+
+`src/` (the engine and its types), `sfx/manifest.json` (the catalog), `scripts/generate.mjs` and
+`CHANGELOG.md`: about **460 kB** to download, 3.7 MB unpacked, most of it the catalog. No audio files:
+people who want WAVs run `npm run generate`, or use the ⬇ button on the testing page. To see
+exactly what would ship: `npm pack --dry-run`.
