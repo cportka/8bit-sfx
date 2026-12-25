@@ -147,6 +147,7 @@ export function encodeMidi(score, { loops = 1 } = {}) {
     { t: 0, order: 0, data: meta(3, ascii(score.name)) },
     { t: 0, order: 1, data: meta(0x51, [(micros >> 16) & 255, (micros >> 8) & 255, micros & 255]) },
     { t: 0, order: 2, data: meta(0x58, [beats, Math.log2(unit), unit === 8 ? 36 : 24, 8]) },
+    { t: 0, order: 2, data: meta(0x59, [score.signature & 255, ['major', 'lydian', 'mixolydian'].includes(score.mode) ? 0 : 1]) },
     { t: score.loopStart, order: 3, data: meta(6, ascii('loopStart')) },
     { t: score.ticks, order: 3, data: meta(6, ascii('loopEnd')) },
     ...score.sections.map((s) => ({ t: s.bar * score.barTicks, order: 4, data: meta(6, ascii(s.name)) })),

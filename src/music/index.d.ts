@@ -47,6 +47,8 @@ export interface Score {
   style: Style;
   suffix: string;
   key: string;
+  /** Sharps in the key signature, or flats as a negative number. */
+  signature: number;
   mode: string;
   meter: '4/4' | '3/4' | '6/8';
   /** As you'd tap it; in 6/8, dotted quarters. */

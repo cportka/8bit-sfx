@@ -5,7 +5,7 @@
 // Time is in ticks, 96 to a quarter note. An eighth is 48, a sixteenth 24.
 
 import { Rng } from '../dsp.js';
-import { chordScale, fitTune, parseProgression, stepToMidi, voice } from './theory.js';
+import { chordScale, fitTune, nameChord, nameKey, parseProgression, stepToMidi, voice } from './theory.js';
 import { CELLS, LANDINGS, makeTheme } from './theme.js';
 import { BASS, CHORDS, GROOVES, HARMONY, STYLES } from './styles.js';
 
@@ -15,7 +15,6 @@ const SIXTEENTH = 24;
 const BAR = { '4/4': 384, '3/4': 288, '6/8': 288 };
 const BEAT = { '4/4': 96, '3/4': 96, '6/8': 144 };
 
-const KEY_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 const mod12 = (x) => ((x % 12) + 12) % 12;
 
 /** Split and check a song name. The style must exist; the suffix can be anything. */
@@ -118,6 +117,7 @@ export function compose(song) {
 
   // The key: the theme's, at whatever octave puts the tune in a comfortable register.
   const tonic = 60 + (theme.tonic > 7 ? theme.tonic - 12 : theme.tonic);
+  const { name: key, signature } = nameKey(tonic, mode);
   const low = 57;
   const high = 86;
 
@@ -179,11 +179,11 @@ export function compose(song) {
     tunes.B = fitted('B', { lift: middleOf(tunes.B) < 70 ? 12 : 0, lo: low + 7, hi: high + 4 });
   }
   if (five) {
-    for (const key of ['A', 'B']) {
-      for (const n of tunes[key]) {
-        const { chord } = under(harmony[key].laid, n.t);
+    for (const idea of ['A', 'B']) {
+      for (const n of tunes[idea]) {
+        const { chord } = under(harmony[idea].laid, n.t);
         const pc = mod12(n.m - tonic);
-        const at = [3, 6].indexOf(harmony[key].laid[0].scale.indexOf(pc));
+        const at = [3, 6].indexOf(harmony[idea].laid[0].scale.indexOf(pc));
         if (at >= 0 && !chord.tones.includes(pc)) n.m += at === 0 ? -1 : 1;
       }
     }
@@ -312,8 +312,8 @@ export function compose(song) {
   };
 
   /** The fifth part: a second voice that knows when to keep quiet. */
-  const counterpoint = (kind, sectionStart, key, tune) => {
-    const laid = harmony[key].laid;
+  const counterpoint = (kind, sectionStart, idea, tune) => {
+    const laid = harmony[idea].laid;
     const add = (t, d, m, v) => parts.counter.push({ t: sectionStart + t, d, m, v });
     if (kind === 'thirds') {
       // sings along underneath, a third or so below
@@ -383,8 +383,8 @@ export function compose(song) {
 
   for (const mark of form) {
     const start = bar * barTicks;
-    const key = mark === 'B' ? 'B' : 'A';
-    const laid = harmony[key].laid;
+    const idea = mark === 'B' ? 'B' : 'A';
+    const laid = harmony[idea].laid;
     if (mark === 'i' || mark === 'f') {
       const bars = mark === 'f' ? 4 : S.fast ? 2 : 4;
       sections.push({ name: mark === 'f' ? 'fanfare' : 'intro', bar, bars });
@@ -396,7 +396,7 @@ export function compose(song) {
         if (mark === 'i' && b >= bars / 2) beat(at, { light: b < bars - 1, fill: b === bars - 1 });
         if (mark === 'f' && b === 0 && patterns.groove) drum(start, 'crash', 0.8);
         for (const c of laid) {
-          if (Math.floor(c.t / barTicks) === from) chordTrack.push({ t: at.section + c.t, d: c.d, symbol: chordName(c.chord, tonic) });
+          if (Math.floor(c.t / barTicks) === from) chordTrack.push({ t: at.section + c.t, d: c.d, symbol: nameChord(c.chord, key) });
         }
       }
       if (mark === 'f') {
@@ -413,8 +413,8 @@ export function compose(song) {
       continue;
     }
     const again = mark === 'a';
-    const tune = tunes[key];
-    sections.push({ name: key === 'B' ? 'middle' : again ? 'tune, with company' : 'tune', bar, bars: 8 });
+    const tune = tunes[idea];
+    sections.push({ name: idea === 'B' ? 'middle' : again ? 'tune, with company' : 'tune', bar, bars: 8 });
     tune.forEach((n, i) => {
       parts.lead.push({ t: start + n.t, d: n.d, m: n.m, v: 0.82 + 0.18 * weight(n.t, n.d, meter) });
       // the second time round, longer notes are leaned into from a step above
@@ -428,16 +428,16 @@ export function compose(song) {
         main.m += above;
       }
     });
-    const pattern = key === 'B' ? patterns.middle : patterns.chords;
-    const bass = key === 'B' ? bassB : patterns.bass;
+    const pattern = idea === 'B' ? patterns.middle : patterns.chords;
+    const bass = idea === 'B' ? bassB : patterns.bass;
     for (let b = 0; b < 8; b++) {
       const at = { section: start, bar: b };
       comp(pattern, at, laid);
       walk(bass, at, laid);
       beat(at, { crash: b === 0 && Boolean(patterns.groove) && S.kit !== 'small' && S.kit !== 'wood', fill: b === 7 || (b === 3 && rng.random() < 0.3) });
     }
-    if (again || key === 'B' || form.length === 1) counterpoint(patterns.counter, start, key, tune);
-    for (const c of laid) chordTrack.push({ t: start + c.t, d: c.d, symbol: chordName(c.chord, tonic) });
+    if (again || idea === 'B' || form.length === 1) counterpoint(patterns.counter, start, idea, tune);
+    for (const c of laid) chordTrack.push({ t: start + c.t, d: c.d, symbol: nameChord(c.chord, key) });
     bar += 8;
   }
 
@@ -448,7 +448,8 @@ export function compose(song) {
   const ticks = bar * barTicks;
   return {
     name, style, suffix, mode, meter,
-    key: KEY_NAMES[mod12(tonic)],
+    key,
+    signature,
     tonic,
     bpm: tapped,
     secondsPerTick,
@@ -488,13 +489,4 @@ function swing(parts, amount) {
       if (n.d) n.d = Math.max(SIXTEENTH / 2, shift(end) - n.t);
     }
   }
-}
-
-/** `bVI` in G -> `Eb`. */
-function chordName(chord, tonic) {
-  const suffix = /(maj7|add9|sus4|sus2|o7|o|\+|6|7)?(?:\/[357])?$/.exec(chord.symbol)[1] ?? '';
-  const minor = /^[b#]?[iv]+/.test(chord.symbol) && suffix[0] !== 'o';
-  const root = KEY_NAMES[mod12(tonic + chord.root)];
-  const bass = chord.bass === chord.root ? '' : `/${KEY_NAMES[mod12(tonic + chord.bass)]}`;
-  return `${root}${minor ? 'm' : ''}${suffix === 'o' ? 'dim' : suffix === 'o7' ? 'dim7' : suffix}${bass}`;
 }

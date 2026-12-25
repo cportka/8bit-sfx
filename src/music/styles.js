@@ -359,7 +359,7 @@ export const STYLES = {
   },
   forest: {
     character: 'dappled and watchful, turning over the same few chords',
-    modes: ['dorian', 'dorian', 'lydian'], harmony: 'dorian', meters: ['6/8', '4/4'], bpm: [62, 78], bpm4: [88, 104],
+    modes: ['dorian', 'dorian', 'lydian'], harmony: { dorian: 'dorian', lydian: 'floating' }, meters: ['6/8', '4/4'], bpm: [62, 78], bpm4: [88, 104],
     form: ['AaB', 'AaBa'], chords: ['rolling', 'climbing', 'weave'], middle: ['pad', 'sparse'], bass: ['long', 'half', 'pulse'],
     groove: ['lilt', 'glide', 'clockwork', 'drift'], kit: 'wood', lead: ['tri', 'pulse12', 'bell'], chord: 'pluck', low: 'tri', extra: 'bell',
     counter: ['sparkle', 'answer'], space: 0.45,
@@ -373,7 +373,7 @@ export const STYLES = {
   },
   snow: {
     character: 'cold, bright and quiet; bells with room around them',
-    modes: ['major', 'lydian'], harmony: 'warm', meters: ['4/4', '3/4'], bpm: [68, 88],
+    modes: ['major', 'lydian'], harmony: { major: 'warm', lydian: 'floating' }, meters: ['4/4', '3/4'], bpm: [68, 88],
     form: ['AaB', 'AB'], chords: ['rolling', 'climbing', 'toll'], middle: ['toll', 'pad'], bass: ['long', 'half', 'stroll'],
     groove: ['drift', 'glide'], kit: 'small', lead: ['bell', 'tri', 'bell'], chord: 'bell', low: 'tri', extra: 'bell',
     counter: ['sparkle', 'answer'], space: 0.55, five: true,
@@ -394,14 +394,14 @@ export const STYLES = {
   },
   space: {
     character: 'slow orbits: long chords, small lights, not much ground',
-    modes: ['minor', 'dorian'], harmony: 'adrift', meters: ['4/4'], bpm: [68, 94],
+    modes: ['minor', 'dorian'], harmony: { minor: 'adrift', dorian: 'dorian' }, meters: ['4/4'], bpm: [68, 94],
     form: ['AaB', 'AB'], chords: ['flutter', 'weave', 'rolling'], middle: ['pad', 'flutter'], bass: ['long', 'pulse'],
     groove: ['drift', 'creep'], kit: 'machine', lead: ['pulse50', 'bell', 'tri'], chord: 'pad', low: 'saw', extra: 'bell',
     counter: ['sparkle', 'guide'], space: 0.7,
   },
   cave: {
     character: 'drips, echoes and not enough light',
-    modes: ['minor', 'phrygian', 'dorian'], harmony: 'adrift', meters: ['4/4'], bpm: [64, 86],
+    modes: ['minor', 'phrygian', 'dorian'], harmony: { minor: 'adrift', phrygian: 'menace', dorian: 'dorian' }, meters: ['4/4'], bpm: [64, 86],
     form: ['AaB', 'AB'], chords: ['sparse', 'toll', 'pluck'], middle: ['pad', 'sparse'], bass: ['pulse', 'long', 'prowl'],
     groove: ['drip', 'creep'], kit: 'wood', lead: ['bell', 'tri', 'pulse12'], chord: 'pluck', low: 'tri', extra: 'bell',
     counter: ['sparkle', 'answer'], space: 0.8,

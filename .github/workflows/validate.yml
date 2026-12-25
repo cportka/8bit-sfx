@@ -20,7 +20,7 @@ jobs:
       - name: Run tests
         run: bash tests/run-tests.sh   # no fallback: a missing runner has to be red
 
-  # The same name must give the same samples everywhere, so check every sound on older engines too.
+  # The same name must give the same result everywhere, so check every sound and song on older engines too.
   same-sound-everywhere:
     runs-on: ubuntu-latest
     strategy:
@@ -34,3 +34,4 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: node tests/golden.mjs
+      - run: node --test tests/music.test.mjs
