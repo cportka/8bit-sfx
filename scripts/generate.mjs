@@ -9,6 +9,7 @@
 //   node scripts/generate.mjs                 # catalog + every wav
 //   node scripts/generate.mjs --catalog-only  # just sfx/manifest.json
 //   node scripts/generate.mjs --only kick_003 rpg_levelup
+//   node scripts/generate.mjs --song town_042  # songs/town_042.wav and .mid
 //   node scripts/generate.mjs --out /tmp/x    # write somewhere else
 
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -22,19 +23,22 @@ import { PORTED_NAMES } from '../src/ported.js';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 function parseArgs(argv) {
-  const opts = { out: join(ROOT, 'sfx'), only: null, catalogOnly: false };
+  const opts = { out: join(ROOT, 'sfx'), only: null, songs: null, catalogOnly: false };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--out') opts.out = argv[++i];
     else if (argv[i] === '--catalog-only') opts.catalogOnly = true;
-    else if (argv[i] === '--only') {
-      opts.only = [];
-      while (i + 1 < argv.length && !argv[i + 1].startsWith('--')) opts.only.push(argv[++i]);
+    else if (argv[i] === '--only' || argv[i] === '--song') {
+      const names = [];
+      while (i + 1 < argv.length && !argv[i + 1].startsWith('--')) names.push(argv[++i]);
+      if (argv[i - names.length] === '--song') opts.songs = names;
+      else opts.only = names;
     } else if (argv[i] === '--help' || argv[i] === '-h') {
       console.log(
         'usage: generate.mjs [--out DIR] [--catalog-only] [--only NAME ...]\n' +
           '  (no args)       write sfx/manifest.json and every effect as a .wav\n' +
           '  --catalog-only  write only sfx/manifest.json (what the repo commits)\n' +
-          '  --only NAME...  render just these effects; skips the catalog'
+          '  --only NAME...  render just these effects; skips the catalog\n' +
+          '  --song NAME...  write these songs as .wav (loop points inside) and .mid'
       );
       process.exit(0);
     } else {
@@ -47,6 +51,20 @@ function parseArgs(argv) {
 
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
+
+  if (opts.songs) {
+    const { describeSong, score, songMidi, songWav } = await import('../src/music/index.js');
+    const dir = join(opts.out, 'songs');
+    await mkdir(dir, { recursive: true });
+    for (const asked of opts.songs) {
+      const { name } = score(asked); // throws on names that aren't songs
+      const file = join(dir, name.replace(/[^\w-]+/g, '-'));
+      await writeFile(`${file}.wav`, songWav(name));
+      await writeFile(`${file}.mid`, songMidi(name));
+      console.log(`${name}  ${describeSong(name)}`);
+    }
+    return;
+  }
 
   if (opts.only) {
     for (const name of opts.only) {

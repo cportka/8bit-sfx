@@ -1,14 +1,25 @@
 {
   "name": "8bit-sfx",
-  "version": "1.1.0",
-  "description": "10,100 chip sound effects across 50 categories, synthesized on demand in the browser or Node - no audio files, no dependencies. Game SFX and musical sound design, each with a catalog description; seamless loops, TypeScript types, optional WAV export.",
+  "version": "1.2.0",
+  "description": "10,100 chip sound effects and 4,444 looping songs, synthesized on demand in the browser or Node - no audio files, no dependencies. Every sound has a catalog description; songs that share a number share a tune, layer with the action, and export to WAV or MIDI.",
   "type": "module",
   "main": "src/index.js",
   "types": "src/index.d.ts",
+  "typesVersions": {
+    "*": {
+      "music": [
+        "src/music/index.d.ts"
+      ]
+    }
+  },
   "exports": {
     ".": {
       "types": "./src/index.d.ts",
       "default": "./src/index.js"
+    },
+    "./music": {
+      "types": "./src/music/index.d.ts",
+      "default": "./src/music/index.js"
     },
     "./manifest": "./sfx/manifest.json",
     "./sfx/*": "./sfx/*",
@@ -35,6 +46,10 @@
     "sfx",
     "sound-effects",
     "game-audio",
+    "game-music",
+    "procedural-music",
+    "generative-music",
+    "midi",
     "procedural",
     "synthesis",
     "webaudio",

@@ -1,7 +1,8 @@
 # npm package status & release guide
 
-**Package name:** `8bit-sfx` · **This version:** 1.1.0 · **On npm:** `1.0.0` is `latest`
-(published 2026-08-02); 1.1.0 is prepared here and waits for a release.
+**Package name:** `8bit-sfx` · **This version:** 1.2.0 · **On npm:** `1.0.0` is `latest`
+(published 2026-08-02). 1.2.0 is prepared here and waits for a release; it includes everything in
+1.1.0, which was never published on its own.
 
 <https://www.npmjs.com/package/8bit-sfx>
 
@@ -52,7 +53,7 @@ npm login                                # first time on this machine
 npm publish                              # npm asks for your 2FA code, or opens the browser for it
 ```
 
-Then tag it: `git tag v1.1.0 && git push origin v1.1.0`. If the GitHub route above is set up,
+Then tag it: `git tag v1.2.0 && git push origin v1.2.0`. If the GitHub route above is set up,
 don't also publish a *GitHub Release* for a version you published this way: its workflow would
 fail trying to publish the same version twice. Harmless, but red.
 
@@ -72,9 +73,9 @@ Check it landed: `npm view 8bit-sfx version`, or look for the green tick on the 
 Projects that use it:
 
 - **Forward Ho!** depends on `^1.0.0`, so any 1.x fits: `npm update 8bit-sfx`, commit the
-  lockfile. From 1.1.0 the package has its own types, so `src/types/8bit-sfx.d.ts` can go.
+  lockfile. The package now has its own types, so `src/types/8bit-sfx.d.ts` can go.
 - **pixel-rpg** carries a copy of three files in `vendor/8bit-sfx/` and tests that they match the
-  package byte for byte. 1.1.0 didn't touch those files, so there is nothing to do.
+  package byte for byte. Nothing since 1.0.0 has touched those files, so there is nothing to do.
 - Anyone still on `^0.4.1` has to move to `^1.0.0` by hand; a caret never crosses from 0.x to 1.x.
 
 ## What the version number promises
@@ -84,11 +85,18 @@ by SemVer. New categories, new fields and new options are **minor**; renaming or
 anything is **major**. Existing **names keep their audio**: `tests/golden.json` holds a digest
 of every category, and there is no option to overwrite one.
 
+**Songs are the exception, for now.** `tests/golden-songs.json` catches an *accidental* change to
+what a name composes, but the README says how songs sound may still improve in a minor release. If
+you change them on purpose, delete that file and record it again:
+`RECORD_SONGS=1 FULL=1 node --test tests/music.test.mjs`. When they're settled, say so in the
+README and stop doing that.
+
 Every category holds the same number of effects (202), and the tests check it.
 
 ## What the package contains
 
-`src/` (the engine and its types), `sfx/manifest.json` (the catalog), `scripts/generate.mjs` and
-`CHANGELOG.md`: about **460 kB** to download, 3.7 MB unpacked, most of it the catalog. No audio files:
+`src/` (the engine, the songs in `src/music/`, and their types), `sfx/manifest.json` (the catalog),
+`scripts/generate.mjs` and `CHANGELOG.md`: about **500 kB** to download, 3.8 MB unpacked, most of it
+the catalog. No audio files:
 people who want WAVs run `npm run generate`, or use the ⬇ button on the testing page. To see
 exactly what would ship: `npm pack --dry-run`.

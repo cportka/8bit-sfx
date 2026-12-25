@@ -65,6 +65,7 @@
   <p><strong>Every sound on this page is synthesized in your browser as you click it</strong> —
      no audio files are downloaded. <code>npm install 8bit-sfx</code> ·
      <a href="https://github.com/cportka/8bit-sfx">github.com/cportka/8bit-sfx</a></p>
+  <p>New: <a href="songs.html">4,444 songs</a>, made the same way.</p>
 </header>
 <main>
   <div class="bar">
@@ -107,6 +108,9 @@ const effects = manifest.effects.map((e) => ({
 $('version').textContent = manifest.version ? 'v' + manifest.version : '';
 $('summary').textContent =
   `${manifest.count.toLocaleString('en-US')} effects · ${manifest.categories} categories · ${manifest.format} · nothing to download`;
+
+// Safari treats web audio like a ringtone unless told it's the point of the page.
+if (navigator.audioSession) navigator.audioSession.type = 'playback';
 
 const sfx = new SfxPlayer();
 let openCat = 'all';
