@@ -55,6 +55,51 @@ export function parseChord(symbol) {
   };
 }
 
+// --- names -----------------------------------------------------------------
+// The same black key is C# in A major and Db in F minor, and a chart that gets it
+// wrong is hard to read. Keys take whichever spelling needs fewer sharps or flats;
+// chords take their letter from their place in the key.
+
+const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+const NATURAL = [0, 2, 4, 5, 7, 9, 11];
+/** How many steps round the circle of fifths each mode sits from the major key on the same note. */
+const SHIFT = { lydian: 1, major: 0, mixolydian: -1, dorian: -2, minor: -3, phrygian: -4, 'phrygian dominant': -4 };
+/** Every sensible name for each note, with its major key's sharps (+) or flats (-). */
+const TONICS = [
+  [['C', 0]], [['Db', -5], ['C#', 7]], [['D', 2]], [['Eb', -3], ['D#', 9]], [['E', 4]], [['F', -1]],
+  [['F#', 6], ['Gb', -6]], [['G', 1]], [['Ab', -4], ['G#', 8]], [['A', 3]], [['Bb', -2], ['A#', 10]], [['B', 5]],
+];
+
+/** The best name for a key, and its signature: sharps positive, flats negative. */
+export function nameKey(tonic, mode) {
+  const [name, fifths] = TONICS[mod12(tonic)].reduce((a, b) => (Math.abs(b[1] + SHIFT[mode]) < Math.abs(a[1] + SHIFT[mode]) ? b : a));
+  return { name, signature: fifths + SHIFT[mode] };
+}
+
+/** A pitch class written on a given letter: 1 on C is `C#`, on D is `Db`. */
+function spell(letter, note) {
+  const k = ((letter % 7) + 7) % 7;
+  let bend = mod12(note - NATURAL[k]);
+  if (bend > 6) bend -= 12;
+  if (bend === 0) return LETTERS[k];
+  if (bend === 1) return `${LETTERS[k]}#`;
+  if (bend === -1) return `${LETTERS[k]}b`;
+  // a double sharp or flat helps nobody: use the plain name
+  return TONICS[mod12(note)][0][0];
+}
+
+/** `bVI` in G -> `Eb`; `V/3` in A -> `E/G#`. */
+export function nameChord(chord, key) {
+  const [, numeral, suffix = '', inversion] = /^[b#]?([ivIV]+)(maj7|add9|sus4|sus2|o7|o|\+|6|7)?(?:\/([357]))?$/.exec(chord.symbol);
+  const tonicLetter = LETTERS.indexOf(key[0]);
+  const tonic = NATURAL[tonicLetter] + (key[1] === '#' ? 1 : key[1] === 'b' ? -1 : 0);
+  const letter = tonicLetter + Object.keys(DEGREE).indexOf(numeral.toUpperCase());
+  const minor = numeral === numeral.toLowerCase() && suffix[0] !== 'o';
+  const quality = { o: 'dim', o7: 'dim7' }[suffix] ?? suffix;
+  const bass = inversion ? `/${spell(letter + Number(inversion) - 1, tonic + chord.bass)}` : '';
+  return `${spell(letter, tonic + chord.root)}${minor ? 'm' : ''}${quality}${bass}`;
+}
+
 /** `'I V vi ii7,V7'` -> one entry per bar, each a list of the chords in that bar. */
 export const parseProgression = (text) => text.trim().split(/\s+/).map((bar) => bar.split(',').map(parseChord));
 

@@ -19,7 +19,7 @@ Every change bumps the version and adds an entry below.
   - **They change with the action.** A new song comes in on the old one's next beat, `intensity`
     brings the band in one player at a time, and a song can pick up where it left off.
   - **They leave.** `songWav()` writes a WAV with loop points inside; `songMidi()` writes a MIDI
-    file with a track per part.
+    file with a track per part, its key signature, and markers at the loop points.
   - The drums are this library's own.
 - **[A page to hear them on](https://cportka.github.io/8bit-sfx/songs.html)**, which draws the
   score as it plays.

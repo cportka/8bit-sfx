@@ -14,7 +14,7 @@ import {
 } from '../src/music/index.js';
 import { CATEGORIES } from '../src/index.js';
 import { HARMONY, STYLES as TABLE, CHORDS, BASS, GROOVES } from '../src/music/styles.js';
-import { chordScale, parseChord, parseProgression } from '../src/music/theory.js';
+import { MODES, chordScale, nameChord, nameKey, parseChord, parseProgression } from '../src/music/theory.js';
 import { loudness, panGains, PAN } from '../src/music/synth.js';
 import { stemLevel } from '../src/music/player.js';
 
@@ -63,6 +63,50 @@ test('scales bend to fit chords from outside the key', () => {
   assert.deepEqual(scale('major', 'VI7'), [1, 2, 4, 5, 7, 9, 11], 'even the tonic, when the chord needs it raised');
   assert.deepEqual(scale('major', 'ii'), [0, 2, 4, 5, 7, 9, 11]);
   assert.throws(() => parseChord('Q7'), /can't read chord/);
+});
+
+test('keys and chords are spelled the way a musician would', () => {
+  const key = (pitch, mode) => nameKey(pitch, mode).name;
+  assert.equal(key(1, 'major'), 'Db');
+  assert.equal(key(1, 'minor'), 'C#', 'four sharps, not eight flats');
+  assert.equal(key(8, 'minor'), 'G#');
+  assert.equal(key(10, 'minor'), 'Bb');
+  assert.equal(nameKey(4, 'lydian').signature, 5);
+  assert.equal(nameKey(5, 'major').signature, -1);
+  for (const mode of Object.keys(MODES)) {
+    for (let t = 0; t < 12; t++) assert.ok(Math.abs(nameKey(t, mode).signature) <= 6, `${key(t, mode)} ${mode}`);
+  }
+  const chord = (symbol, inKey) => nameChord(parseChord(symbol), inKey);
+  assert.equal(chord('vi7', 'E'), 'C#m7');
+  assert.equal(chord('bVI', 'G'), 'Eb');
+  assert.equal(chord('V/3', 'A'), 'E/G#');
+  assert.equal(chord('V7', 'C#'), 'G#7');
+  assert.equal(chord('iio', 'C'), 'Ddim');
+  assert.equal(chord('#ivo7', 'F'), 'Bdim7');
+  assert.equal(chord('bVI', 'Eb'), 'Cb');
+  // whatever a chord is called, the name has to mean the notes that are played
+  const pitch = (name) => ({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 })[name[0]] + (name[1] === '#' ? 1 : name[1] === 'b' ? -1 : 0);
+  for (const bank of Object.values(HARMONY)) {
+    for (const text of [...bank.a, ...bank.b]) {
+      for (const c of parseProgression(text).flat()) {
+        for (let t = 0; t < 12; t++) {
+          const inKey = key(t, 'major');
+          const [root, bass = root] = nameChord(c, inKey).split('/');
+          assert.equal(pc(pitch(root)), pc(t + c.root), `${c.symbol} in ${inKey} is not ${root}`);
+          assert.equal(pc(pitch(bass)), pc(t + c.bass), `${c.symbol} in ${inKey} has no ${bass} in the bass`);
+        }
+      }
+    }
+  }
+});
+
+test('a song in a mode uses that mode', () => {
+  // the note that makes each mode what it is has to turn up in the chords or the tune
+  const tell = { lydian: 6, dorian: 9, mixolydian: 10, phrygian: 1, 'phrygian dominant': 1 };
+  for (const s of songs.filter((x) => x.mode in tell)) {
+    const notes = [...s.parts.chords, ...s.parts.lead, ...s.parts.bass].map((n) => pc(n.m - s.tonic));
+    assert.ok(notes.includes(tell[s.mode]), `${s.name} says it is ${s.mode}`);
+  }
 });
 
 test('the same name gives the same song', async () => {
@@ -335,6 +379,9 @@ test('songMidi: every note, on its own track, at the tempo you\'d tap', () => {
     const [head, ...parts] = tracks;
     const [beats, power] = head.find((e) => e.meta === 0x58).data;
     assert.equal(`${beats}/${2 ** power}`, s.meter);
+    const [sharps, minor] = head.find((e) => e.meta === 0x59).data;
+    assert.equal((sharps << 24) >> 24, s.signature);
+    assert.equal(minor, s.mode === 'major' ? 0 : name === 'sea_120' ? minor : 1);
     const [x, y, z] = head.find((e) => e.meta === 0x51).data;
     const secondsPerTick = ((x << 16) | (y << 8) | z) / 1e6 / division;
     const marker = (word) => head.find((e) => e.meta === 6 && say(e) === word).t * secondsPerTick;
