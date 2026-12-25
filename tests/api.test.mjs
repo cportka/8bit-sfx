@@ -11,10 +11,10 @@ import {
 } from '../src/index.js';
 import { resolve } from '../src/registry.js';
 
-const EXPECTED_TOTAL = 8888;
-const EXPECTED_CATEGORIES = 44;
+const EXPECTED_TOTAL = 10100;
+const EXPECTED_CATEGORIES = 50;
 
-test('the library is 44 categories x 202 effects = 8888', () => {
+test('the library is 50 categories x 202 effects = 10,100', () => {
   assert.equal(SR, 22050);
   assert.equal(SAMPLE_RATE, SR);
   assert.equal(VARIATIONS, 202);
@@ -85,7 +85,7 @@ test('unknown and out-of-range names are rejected', () => {
 
 test('descriptions are substantive and distinguishing', () => {
   // Sampled across every category: full-library uniqueness is asserted from the
-  // catalog in catalog.test.mjs, which covers all 8888 without re-synthesizing here.
+  // catalog in catalog.test.mjs, which covers all of them without re-synthesizing here.
   for (const c of CATEGORIES) {
     const seen = new Set();
     const step = 7;
@@ -115,6 +115,9 @@ test('describeFull carries the metadata consumers read', () => {
   assert.ok(e.duration_s > 0);
   assert.ok(e.description.length >= 15);
   assert.equal(describeFull('rpg_door').label, 'door');
+  assert.ok(e.peak > 0 && e.peak < 1 && e.rms > 0 && e.rms < e.peak);
+  assert.ok(!('loop' in e), 'only seamless loops carry the flag');
+  assert.equal(describeFull('aura_000').loop, true);
 });
 
 test('soundUrl resolves export paths', () => {

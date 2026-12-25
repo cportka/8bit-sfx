@@ -25,6 +25,12 @@ import * as footstep from './generators/footstep.js';
 import * as mech from './generators/mech.js';
 import * as person from './generators/person.js';
 import * as rpg from './generators/rpg.js';
+import * as gun from './generators/gun.js';
+import * as zap from './generators/zap.js';
+import * as smash from './generators/smash.js';
+import * as whoosh from './generators/whoosh.js';
+import * as crowd from './generators/crowd.js';
+import * as aura from './generators/aura.js';
 
 import * as kick from './generators/kick.js';
 import * as snare from './generators/snare.js';
@@ -49,14 +55,14 @@ import * as impact from './generators/impact.js';
 import * as glitch from './generators/glitch.js';
 import * as vinyl from './generators/vinyl.js';
 
-/** Effects per category. 44 x 202 = 8888. */
+/** Effects per category. 50 x 202 = 10,100. */
 export const VARIATIONS = 202;
 
 /** Game-sound categories, in catalog order. */
 export const GAME_CATEGORIES = [
   'jump', 'coin', 'laser', 'explosion', 'powerup', 'hit', 'blip', 'alarm', 'drone', 'jingle',
   'ambient', 'ui', 'voice', 'dog', 'zombie', 'monster', 'water', 'fire', 'footstep', 'mech',
-  'person', 'rpg',
+  'person', 'rpg', 'gun', 'zap', 'smash', 'whoosh', 'crowd', 'aura',
 ];
 
 /** Musical sound-design categories, in catalog order. */
@@ -68,6 +74,7 @@ export const MUSIC_CATEGORIES = [
 export const GENERATORS = {
   jump, coin, laser, explosion, powerup, hit, blip, alarm, drone, jingle,
   ambient, ui, voice, dog, zombie, monster, water, fire, footstep, mech, person, rpg,
+  gun, zap, smash, whoosh, crowd, aura,
   kick, snare, hihat, tom, cymbal, perc, bass, sub, lead, pluck, arp,
   chord, bell, organ, string, brass, reed, pad, riser, impact, glitch, vinyl,
 };
@@ -87,7 +94,7 @@ export function padIndex(i) {
   return String(i).padStart(3, '0');
 }
 
-/** Every effect name in catalog order — 8888 of them. Cheap: no synthesis. */
+/** Every effect name in catalog order — 10,100 of them. Cheap: no synthesis. */
 export function effectNames() {
   const names = [];
   for (const c of CATEGORIES) {

@@ -1,0 +1,202 @@
+{
+ "jump": {
+  "quick": "82658b6143fba17c",
+  "all": "2cff69099a85f0da"
+ },
+ "coin": {
+  "quick": "fa82541dfa4136b0",
+  "all": "39af68b0e7e77bd3"
+ },
+ "laser": {
+  "quick": "ebd8ad4465de6e18",
+  "all": "e6e108fe53699a84"
+ },
+ "explosion": {
+  "quick": "1410f3145fcd92e5",
+  "all": "e9294a177a7deb48"
+ },
+ "powerup": {
+  "quick": "27530e2f3cd9041e",
+  "all": "b4944b14fef222a6"
+ },
+ "hit": {
+  "quick": "33815027cac16f56",
+  "all": "35a0b6690e300273"
+ },
+ "blip": {
+  "quick": "7f0720e2e024f776",
+  "all": "2cda03a77513fd0b"
+ },
+ "alarm": {
+  "quick": "4a7d479a4d6295a0",
+  "all": "f299c3fe23b1a3d5"
+ },
+ "drone": {
+  "quick": "b80643365e52b6d9",
+  "all": "3924ef0f6bd73fa0"
+ },
+ "jingle": {
+  "quick": "962c59140c05d6d7",
+  "all": "82c6f11952967499"
+ },
+ "ambient": {
+  "quick": "b0551b6b8e42d1ed",
+  "all": "b937425371b98d96"
+ },
+ "ui": {
+  "quick": "a78511059b3495d0",
+  "all": "da24b3e4a283a4af"
+ },
+ "voice": {
+  "quick": "5767016630ad29e0",
+  "all": "25bc174e80412371"
+ },
+ "dog": {
+  "quick": "a90ba5fecde2dcef",
+  "all": "a7011c2122a7a522"
+ },
+ "zombie": {
+  "quick": "a7303c00d3e13e37",
+  "all": "a36cb32fa58ed4ab"
+ },
+ "monster": {
+  "quick": "e6464fbe4beaec5b",
+  "all": "7480217fded7e2dd"
+ },
+ "water": {
+  "quick": "55e60043ba097282",
+  "all": "fbd7d4957ecf264f"
+ },
+ "fire": {
+  "quick": "f59e9aac7ed46d74",
+  "all": "239131d82a446cca"
+ },
+ "footstep": {
+  "quick": "b65eeda03e18c3b7",
+  "all": "d14b24e9eb000f87"
+ },
+ "mech": {
+  "quick": "997a7b0f3b38e199",
+  "all": "7a9c555ae8d1d195"
+ },
+ "person": {
+  "quick": "a2ed6e70e85b1b4d",
+  "all": "4f347884b302b915"
+ },
+ "rpg": {
+  "quick": "0a676500f57ba016",
+  "all": "a33a8f9e8056d5d0"
+ },
+ "kick": {
+  "quick": "96b0ed1f66903f7b",
+  "all": "af9e53bb2584f542"
+ },
+ "snare": {
+  "quick": "1a04af4a47b9c53b",
+  "all": "7ae674a9ea7b9f5b"
+ },
+ "hihat": {
+  "quick": "c562f77e5c129270",
+  "all": "6df68e07eb63db40"
+ },
+ "tom": {
+  "quick": "e2b0a06ab287beff",
+  "all": "a2955dd7d3851737"
+ },
+ "cymbal": {
+  "quick": "52aca73e84f6144a",
+  "all": "9caa86bb7219bf79"
+ },
+ "perc": {
+  "quick": "fe5334a2c3514cb4",
+  "all": "c43782e8e8192915"
+ },
+ "bass": {
+  "quick": "a2cf25fc8875a30d",
+  "all": "dfc07b8a2718d565"
+ },
+ "sub": {
+  "quick": "3b0514f2406a9818",
+  "all": "143163004c31fab9"
+ },
+ "lead": {
+  "quick": "6b0a09083f6dedc6",
+  "all": "b2ec14e6202e97f5"
+ },
+ "pluck": {
+  "quick": "4a8e85b6216668c9",
+  "all": "dd2875a0cfe677a8"
+ },
+ "arp": {
+  "quick": "91c8470cb87f43fe",
+  "all": "0923585cdc86b8da"
+ },
+ "chord": {
+  "quick": "c9b9d4ba1a78b240",
+  "all": "a9c0f826a8cc1df6"
+ },
+ "bell": {
+  "quick": "0eae7ff67defad69",
+  "all": "93c0fbc6d3d88229"
+ },
+ "organ": {
+  "quick": "828b9b6572881bcd",
+  "all": "ae5250475b6b0e88"
+ },
+ "string": {
+  "quick": "c3d8a023f8e48af7",
+  "all": "5357ff451fd78bc8"
+ },
+ "brass": {
+  "quick": "eaedecd7e7572a71",
+  "all": "13587d94b8caf202"
+ },
+ "reed": {
+  "quick": "6677ee5ab87d12a1",
+  "all": "269c15d3a3d412cf"
+ },
+ "pad": {
+  "quick": "3bf42b362f0c366a",
+  "all": "cdb5bd496bd7c236"
+ },
+ "riser": {
+  "quick": "0e4cb8e87bff1ce8",
+  "all": "b81d1a2f4f9ab67f"
+ },
+ "impact": {
+  "quick": "8cbecb25744d316c",
+  "all": "eb31dfa19cb211ef"
+ },
+ "glitch": {
+  "quick": "8af5f66305a3503d",
+  "all": "e65cd01cf5953028"
+ },
+ "vinyl": {
+  "quick": "b49c13946631e2ff",
+  "all": "f3c492a8e029e9a7"
+ },
+ "gun": {
+  "quick": "15d374397fe83c2b",
+  "all": "cfa1fb7c383c1d3c"
+ },
+ "zap": {
+  "quick": "608228092dd61800",
+  "all": "06c56f1b3a7f2969"
+ },
+ "whoosh": {
+  "quick": "ebb939f11f6acb19",
+  "all": "b7ebbff1ba913c88"
+ },
+ "crowd": {
+  "quick": "b7762d9e03d46d71",
+  "all": "5380fd564aeda1c7"
+ },
+ "aura": {
+  "quick": "d738b7c55e5aa4a3",
+  "all": "d0096b977a073f6a"
+ },
+ "smash": {
+  "quick": "3aa01d45885daf11",
+  "all": "dd65c7d7c9f1b413"
+ }
+}

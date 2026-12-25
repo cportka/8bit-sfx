@@ -19,7 +19,7 @@
   h1 { font-size: 1.4rem; margin: 0 0 .3rem; }
   h1 .v { color: var(--dim); font-size: .9rem; }
   header p { color: var(--dim); margin: .2rem 0; font-size: .85rem; }
-  header a { color: var(--accent2); }
+  a { color: var(--accent2); }
   header code { color: var(--accent); }
   .bar { display: flex; gap: .6rem; flex-wrap: wrap; margin: 1rem 0 .6rem; }
   input[type=search] {
@@ -68,23 +68,24 @@
 </header>
 <main>
   <div class="bar">
-    <input type="search" id="q" placeholder="search all 8888 names &amp; descriptions… (e.g. splash, C3 bass, 808)">
+    <input type="search" id="q" aria-label="Search names and descriptions" placeholder="search names &amp; descriptions… (e.g. shotgun, C3 bass, loop)">
     <button id="rand">🎲 random</button>
     <button id="stop">■ stop</button>
   </div>
   <div class="cats" id="cats"></div>
-  <div id="status"></div>
+  <div id="status" role="status"></div>
   <div class="tablewrap" id="tablewrap"></div>
 </main>
 <footer>
   <p>Effects are deterministic functions of their name — <code>kick_003</code> sounds the same
      here, in Node, and next year. Descriptions come from each effect's actual synthesis
-     parameters. Hit ⬇ on any row to export that effect as a <code>.wav</code>; run
-     <code>npm run generate</code> to export all 8888. The <code>rpg</code> category includes the
+     parameters. A ⟳ marks a seamless loop: click it to start, click again to stop. Hit ⬇ on
+     any row to export that effect as a <code>.wav</code>; run <code>npm run generate</code> to
+     export them all. The <code>rpg</code> category includes the
      complete sound set of <a href="https://github.com/cportka/pixel-rpg">pixel-rpg</a>.</p>
 </footer>
 <script type="module">
-import { SfxPlayer, renderWav, CATEGORIES, GAME_CATEGORIES, MUSIC_CATEGORIES } from './src/index.js';
+import { SfxPlayer, renderWav, GAME_CATEGORIES, MUSIC_CATEGORIES } from './src/index.js';
 
 const $ = (id) => document.getElementById(id);
 const LIMIT = 500; // rows in the DOM at once; search always scans the whole catalog
@@ -105,23 +106,38 @@ const effects = manifest.effects.map((e) => ({
 }));
 $('version').textContent = manifest.version ? 'v' + manifest.version : '';
 $('summary').textContent =
-  `${manifest.count} effects · ${CATEGORIES.length} categories · ${manifest.format} · nothing to download`;
+  `${manifest.count.toLocaleString('en-US')} effects · ${manifest.categories} categories · ${manifest.format} · nothing to download`;
 
 const sfx = new SfxPlayer();
 let openCat = 'all';
 let playingRow = null;
+let looping = null; // { name, node } — one loop at a time, or the page turns to soup
+
+const stopLoop = () => {
+  if (!looping) return;
+  sfx.stop(looping.node);
+  looping = null;
+};
 
 const play = (e, row) => {
   sfx.resume();
+  const again = looping?.name === e.name;
+  stopLoop();
+  if (playingRow) playingRow.classList.remove('playing');
+  playingRow = null;
+  if (again) { // the second click on a loop is how you stop it
+    $('status').textContent = `■ ${e.name}`;
+    return;
+  }
   let node;
   try {
-    node = sfx.play(e.name);
+    node = sfx.play(e.name, { loop: e.loop === true });
   } catch (err) {
     $('status').textContent = `could not synthesize ${e.name}: ${err.message}`;
     return;
   }
-  $('status').textContent = `▶ ${e.name} (${e.duration_s}s) — ${e.description}`;
-  if (playingRow) playingRow.classList.remove('playing');
+  if (e.loop && node) looping = { name: e.name, node };
+  $('status').textContent = `${e.loop ? '⟳' : '▶'} ${e.name} (${e.duration_s}s) — ${e.description}`;
   playingRow = row ?? null;
   if (row) {
     row.classList.add('playing');
@@ -168,12 +184,14 @@ const renderTable = (list) => {
     tdAct.className = 'act';
     const playBtn = document.createElement('button');
     playBtn.className = 'icon';
-    playBtn.textContent = '▶';
-    playBtn.title = 'play (synthesized live)';
+    playBtn.textContent = e.loop ? '⟳' : '▶';
+    playBtn.title = e.loop ? 'start this seamless loop; again to stop' : 'play (synthesized live)';
+    playBtn.setAttribute('aria-label', `${e.loop ? 'Loop' : 'Play'} ${e.name}`);
     const dlBtn = document.createElement('button');
     dlBtn.className = 'icon';
     dlBtn.textContent = '⬇';
     dlBtn.title = 'export this effect as a .wav';
+    dlBtn.setAttribute('aria-label', `Download ${e.name} as a WAV`);
     dlBtn.addEventListener('click', (ev) => { ev.stopPropagation(); download(e); });
     tdAct.append(playBtn, dlBtn);
 
@@ -203,7 +221,8 @@ const renderTable = (list) => {
 
 const visible = () => {
   const q = $('q').value.trim().toLowerCase();
-  let list = openCat === 'all' ? effects : effects.filter((e) => e.category === openCat);
+  let list = openCat === 'all' ? effects
+    : effects.filter((e) => (openCat === 'loops' ? e.loop : e.category === openCat));
   if (q) {
     list = list.filter(
       (e) => e.name.toLowerCase().includes(q) || e.description?.toLowerCase().includes(q)
@@ -224,11 +243,14 @@ function renderCats() {
     const b = document.createElement('button');
     b.textContent = c;
     if (openCat === c) b.classList.add('open');
-    b.title = c === 'all' ? 'everything, searchable' : manifest.character?.[c] ?? '';
+    b.title = c === 'all' ? 'everything, searchable'
+      : c === 'loops' ? 'every sound that repeats without a seam' : manifest.character?.[c] ?? '';
+    b.setAttribute('aria-pressed', openCat === c);
     b.addEventListener('click', () => { openCat = c; refresh(); });
     return b;
   };
   box.appendChild(chip('all'));
+  box.appendChild(chip('loops'));
   const gameLabel = document.createElement('span');
   gameLabel.className = 'group';
   gameLabel.textContent = 'game:';
@@ -247,6 +269,7 @@ $('rand').addEventListener('click', () => {
   if (list.length) play(list[Math.floor(Math.random() * list.length)]);
 });
 $('stop').addEventListener('click', () => {
+  looping = null;
   sfx.context?.close();
   sfx.context = null;
   sfx.buffers.clear();

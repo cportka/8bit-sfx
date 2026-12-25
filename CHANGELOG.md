@@ -4,6 +4,53 @@ All notable changes to this project are documented here. The format follows Keep
 (https://keepachangelog.com) and the project uses Semantic Versioning (https://semver.org).
 Every change bumps the version and adds an entry below.
 
+## [1.1.0] - 2026-12-24
+
+Everything [Forward Ho!](https://github.com/cportka/forward-ho) had to settle for something
+adjacent on (#8). **No sound you already use has changed**: all 8,888 were compared with 1.0.0.
+
+### Added
+
+- **Six game categories, 1,212 sounds, taking the library to 10,100 across 50:**
+  - **`gun`** — rifle cracks, pistol pops, shotgun blasts (some with the pump after), cannon,
+    SMG bursts, suppressed shots, a minigun in three parts (spin-up, seamless firing loop,
+    spin-down), bolt cycles, magazine reloads, the dry click on empty, ricochets, shell casings.
+    Dry rifle and pistol shots run from 35 to 127 ms; others carry a room or an open-air echo.
+  - **`zap`** — energy shots, all under a tenth of a second (28–83 ms), so a weapon firing every
+    75 ms gets separate shots instead of a wash.
+  - **`smash`** — crates bursting, planks splintering, sticks, glass, pots, barrels, rubble,
+    bones, scrap, and small dry explosion pops between 0.15 and 0.3 s.
+  - **`whoosh`** — pass-bys with a worked-out doppler drop, gate fly-throughs, jets, arrows,
+    swings, swishes, dashes, spins, swipes.
+  - **`crowd`** — marching columns, charges, war chants and murmurs as seamless loops; battle
+    cries, roars, cheers, applause, boos, gasps and ranks collapsing.
+  - **`aura`** — 202 seamless loops for while something lasts: shields, overheating, energy
+    fields, engines, thrusters, full charge, magic, poison, burning, electricity, low health,
+    portals.
+- **Loudness in the catalog.** Every entry has `peak` and `rms`, measured on what `render()`
+  returns, so a mix can be set without rendering first.
+- **Loops.** `loop: true` on catalog entries built to repeat without a seam (315 of them),
+  `play(name, { loop: true })`, and `stop(node, fade)`, which fades rather than clicks.
+- **TypeScript types**, checked against TypeScript 4.7 to 7.1. Projects without the DOM library
+  work too.
+- **README notes for games**: levels from the catalog, loading late, using your own mixer.
+- **Testing page**: loops play as loops (click again to stop) and have their own filter.
+- **Publishing from GitHub.** Publishing a GitHub Release now publishes to npm
+  (`.github/workflows/publish.yml`), once npm has been told to trust this repository. The
+  one-time setup is in `docs/npm-package-info.md`. Publishing from a laptop works as before.
+
+### Changed
+
+- **The promise that names keep their sound is now enforced.** `tests/golden.json` holds a digest
+  of every category's audio, the 44 published ones taken from the 1.0.0 code itself. CI checks
+  every sound on Node 18, 20 and 24.
+- The `validate` workflow fails if the test runner is missing, instead of passing.
+
+### Fixed
+
+- Testing page: the link in the footer was dark blue on near-black (1.95:1 contrast), and the
+  search box had no label for screen readers.
+
 ## [1.0.0] - 2026-08-02
 
 The first stable release — and a change of substance: **effects are now synthesized on

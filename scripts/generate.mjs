@@ -4,7 +4,7 @@
 // The library synthesizes on demand, so these files are a convenience, not a
 // dependency: `sfx/*.wav` is git-ignored and exists only if you ask for it.
 // `sfx/manifest.json` IS committed and shipped — it is the catalog the testing
-// page and consumers browse without synthesizing 8888 sounds.
+// page and consumers browse without synthesizing 10,100 sounds.
 //
 //   node scripts/generate.mjs                 # catalog + every wav
 //   node scripts/generate.mjs --catalog-only  # just sfx/manifest.json

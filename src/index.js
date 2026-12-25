@@ -1,4 +1,4 @@
-// 8bit-sfx — 8888 chip sound effects, synthesized on demand.
+// 8bit-sfx — 10,100 chip sound effects, synthesized on demand.
 //
 // Nothing here loads an audio file. Every effect is a deterministic function of
 // its name, so `render('kick_003')` produces the same samples in a browser, in
@@ -47,7 +47,7 @@ function synth(name) {
   const { category, index, label } = resolve(name);
   if (label !== null) {
     const { samples, peak } = renderPorted(label);
-    return { samples, ported: true, category, label, peak, description: PORTED_DESCRIPTIONS[label] };
+    return { samples, ported: true, category, label, peak, loop: false, description: PORTED_DESCRIPTIONS[label] };
   }
   const rng = new Rng(`${category}_${padIndex(index)}`);
   const samples = GENERATORS[category].gen(rng);
@@ -57,8 +57,22 @@ function synth(name) {
     category,
     label: null,
     peak: 1,
+    loop: rng.tags?.loop === true,
     description: GENERATORS[category].describe(rng.tags),
   };
+}
+
+/** Peak and RMS of finished samples, as render() returns them. */
+function levels(floats) {
+  let peak = 0;
+  let sum = 0;
+  for (let i = 0; i < floats.length; i++) {
+    const a = Math.abs(floats[i]);
+    if (a > peak) peak = a;
+    sum += a * a;
+  }
+  const r3 = (x) => Math.round(x * 1000) / 1000;
+  return { peak: r3(peak), rms: r3(Math.sqrt(sum / floats.length)) };
 }
 
 /**
@@ -96,10 +110,14 @@ export function duration(name) {
 /**
  * Full metadata for one effect. Synthesizes exactly once — the samples and the
  * description come from the same pass.
- * @returns {{name, file, category, description, duration_s, sample_rate, bits, channels, label?, gain?}}
+ *
+ * `peak` and `rms` are measured on what render() returns, so a game can set its mix
+ * from the catalog alone: `volume = target / entry.peak`. `loop: true` marks the
+ * sounds built to repeat without a seam; it is absent from everything else.
+ * @returns {{name, file, category, description, duration_s, sample_rate, bits, channels, peak, rms, loop?, label?, gain?}}
  */
 export function describeFull(name) {
-  const { samples, ported, category, label, description } = synth(name);
+  const { samples, ported, category, label, loop, description } = synth(name);
   const pcm = quantize(samples, ported ? 0 : QUANT_LEVELS);
   const entry = {
     name,
@@ -110,7 +128,9 @@ export function describeFull(name) {
     sample_rate: SR,
     bits: 8,
     channels: 1,
+    ...levels(pcmToFloat(pcm)),
   };
+  if (loop) entry.loop = true;
   if (label !== null) {
     entry.label = label;
     // The catalog's `gain` — this sound's level relative to the loudest ported
@@ -133,7 +153,7 @@ function portedGain(label) {
 
 /**
  * Load the prebuilt catalog (`sfx/manifest.json`): every effect with its
- * description and duration, without synthesizing 8888 sounds. Built by
+ * description, duration and loudness, without synthesizing 10,100 sounds. Built by
  * `npm run generate`; shipped with the package.
  */
 export async function loadManifest({ base } = {}) {
@@ -169,6 +189,8 @@ export class SfxPlayer {
     this.volume = volume;
     this.muted = false;
     this.buffers = new Map();
+    this.loops = new Set(); // names that repeat seamlessly, learned as they're prepared
+    this.gains = new WeakMap(); // playing node -> its gain, so stop() can fade it
   }
 
   /** Create (or wake) the AudioContext. Safe to call on every input event. */
@@ -187,11 +209,13 @@ export class SfxPlayer {
     if (!this.context) throw new Error('8bit-sfx: no AudioContext available');
     let buf = this.buffers.get(name);
     if (!buf) {
-      const samples = render(name);
+      const { samples, ported, loop } = synth(name);
+      const floats = pcmToFloat(quantize(samples, ported ? 0 : QUANT_LEVELS));
       // The library is 22050 Hz; the context resamples on playback.
-      buf = this.context.createBuffer(1, samples.length, SR);
-      buf.getChannelData(0).set(samples);
+      buf = this.context.createBuffer(1, floats.length, SR);
+      buf.getChannelData(0).set(floats);
       this.buffers.set(name, buf);
+      if (loop) this.loops.add(name);
     }
     return buf;
   }
@@ -203,20 +227,55 @@ export class SfxPlayer {
 
   /**
    * Play an effect, synthesizing it on first use.
+   *
+   * `loop: true` repeats it until stop(). The `aura` category, and the entries the
+   * catalog marks `loop`, are built for that and have no seam; anything else can be
+   * looped too, but you will hear it come round.
    * @returns {AudioBufferSourceNode|null} null when muted or without an AudioContext
    */
-  play(name, { volume = 1, rate = 1, when = 0 } = {}) {
+  play(name, { volume = 1, rate = 1, when = 0, loop = false } = {}) {
     if (this.muted) return null;
     this.resume();
     if (!this.context) return null;
     const src = this.context.createBufferSource();
     src.buffer = this.prepare(name);
     src.playbackRate.value = rate;
+    src.loop = loop;
     const gain = this.context.createGain();
-    gain.gain.value = this.volume * volume;
+    const level = this.volume * volume;
+    gain.gain.value = level;
     src.connect(gain);
     gain.connect(this.context.destination);
-    src.start(when ? this.context.currentTime + when : 0);
+    const at = this.context.currentTime + when;
+    if (this.loops.has(name)) {
+      // A seamless loop has no fades of its own — it would pump — so give it edges here.
+      const edge = 0.008;
+      gain.gain.setValueAtTime(0, at);
+      gain.gain.linearRampToValueAtTime(level, at + edge);
+      if (!loop) {
+        const end = at + src.buffer.duration / rate;
+        gain.gain.setValueAtTime(level, end - edge);
+        gain.gain.linearRampToValueAtTime(0, end);
+      }
+    }
+    this.gains.set(src, gain);
+    src.start(when ? at : 0);
     return src;
+  }
+
+  /**
+   * Stop something play() returned, fading it over `fade` seconds. A bare
+   * `node.stop()` works too, but cutting a hum mid-wave clicks.
+   */
+  stop(node, fade = 0.04) {
+    const gain = node && this.gains.get(node);
+    if (!gain || !this.context) return;
+    const now = this.context.currentTime;
+    const level = gain.gain.value;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setValueAtTime(level, now);
+    gain.gain.linearRampToValueAtTime(0, now + fade);
+    node.stop(now + fade);
+    this.gains.delete(node);
   }
 }

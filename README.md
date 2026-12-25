@@ -1,8 +1,8 @@
 # 8bit-sfx
 
-**Version:** 1.0.0
+**Version:** 1.1.0
 
-**8888 chip sound effects across 44 categories — synthesized on demand, not downloaded.**
+**10,100 chip sound effects across 50 categories — synthesized on demand, not downloaded.**
 There are no audio files in this package. Every effect is a deterministic function of its
 name, so `render('kick_003')` produces the same samples in a browser, in Node, today and
 in five years. Game SFX *and* musical sound design, every effect carrying a catalog
@@ -32,12 +32,16 @@ button.addEventListener('click', () => {
 describe('bass_120');        // "wobble bass — ramp LFO on amp gate, 8.6 Hz at A1"
 render('snare_012');         // Float32Array, 22050 Hz mono — feed it anywhere
 renderWav('rpg_levelup');    // Uint8Array: a complete .wav file, if you want a file
-effectNames();               // all 8888 names, no synthesis
+effectNames();               // all 10,100 names, no synthesis
+
+// Some sounds last as long as something is happening
+const hum = sfx.play('aura_005', { loop: true });   // a shield, up
+sfx.stop(hum);                                      // and down, with a short fade
 ```
 
-Dependency-free and build-free — pure ES modules, no bundler required, no assets to copy.
-The package is a **377 kB download** (3.0 MB unpacked): ~940 KB of engine plus the 2 MB
-catalog. No audio ships — 8888 sounds cost kilobytes of code instead of ~130 MB of WAVs.
+Dependency-free and build-free — pure ES modules, no bundler required, no assets to copy,
+TypeScript types included. The package is a **460 kB download** (3.7 MB unpacked): ~960 KB of
+engine plus the 2.7 MB catalog. No audio ships.
 
 ### API
 
@@ -50,8 +54,38 @@ catalog. No audio ships — 8888 sounds cost kilobytes of code instead of ~130 M
 | `duration(name)` / `describeFull(name)` | length in seconds / full metadata entry |
 | `effectNames()` / `CATEGORIES` / `COUNT` | the catalog's shape, without synthesizing |
 | `categoryCharacter(cat)` | the one-line description of a category |
-| `loadManifest()` | the prebuilt catalog: every effect's description and duration |
-| `new SfxPlayer()` | Web Audio playback: `resume()`, `play(name, {volume, rate})`, `muted` |
+| `loadManifest()` | the prebuilt catalog: every effect's description, duration and loudness |
+| `new SfxPlayer()` | Web Audio playback: `resume()`, `play(name, {volume, rate, when, loop})`, `stop(node, fade)`, `muted` |
+
+### In a game
+
+**Set levels from the catalog.** The library spans a wide loudness range, and a sound that
+fires ten times a second has to sit far below a one-shot. Every catalog entry carries `peak`
+and `rms`, so you can fix a mix without rendering anything:
+
+```js
+const { effects } = await loadManifest();
+const shot = effects.find((e) => e.file === 'gun/gun_040.wav');
+sfx.play('gun_040', { volume: 0.4 / shot.peak });   // peaks at 0.4, whatever it was
+```
+
+**Loops are marked.** Entries with `loop: true` repeat without a seam: all of `aura`, plus the
+marching columns, chants and murmurs in `crowd` and the firing minigun in `gun`. Search the
+catalog for "loop".
+
+**Load it late.** The engine is code, so it can stay out of your first paint. Import it on the
+first tap, which is when browsers allow sound anyway:
+
+```js
+addEventListener('pointerdown', async () => {
+  const { SfxPlayer } = await import('8bit-sfx');
+  sfx = new SfxPlayer();
+  sfx.resume();
+}, { once: true });
+```
+
+**Bring your own mixer.** `render(name)` returns plain samples; copy them into an `AudioBuffer`
+and play them through whatever bus, panning and voice limits your game already has.
 
 ## Categories
 
@@ -85,6 +119,12 @@ exception is `rpg`: `rpg_000`–`rpg_173` plus the 28 ported sounds under their 
 | `mech` | creaks, slams, latches, levers, switches, rattles, ratchets, key jangles |
 | `person` | heartbeats, breaths, sneezes, snores, claps, gut growls |
 | `rpg` | sword swings, spells, loot jingles, level-ups, warps, save chimes (174 generated + 28 ported) |
+| `gun` | rifle cracks, pistols, shotguns, SMG bursts, minigun loops, reloads, dry clicks, ricochets |
+| `zap` | energy shots under a tenth of a second, short enough for automatic fire |
+| `smash` | crates bursting, planks splintering, glass, pots, barrels, rubble, bones, small dry pops |
+| `whoosh` | doppler pass-bys, gate fly-throughs, arrows, sword swings, dashes, spins, swipes |
+| `crowd` | marching columns, charges, battle cries, war chants, crowd roars, applause, ranks collapsing |
+| `aura` | seamless loops for while it lasts: shields, engines, overheating, magic, poison, low health |
 
 ### Musical sound design
 
@@ -143,6 +183,10 @@ draws its parameters from the PRNG, renders samples, and records what it chose �
 where the descriptions come from, so they always describe the actual synthesis rather than
 an intention. Because the PRNG is seeded from the effect's name, the whole library is
 reproducible from under a megabyte of code.
+
+That is tested, not assumed: `tests/golden.json` holds a digest of every category's audio, CI checks
+all 10,100 sounds against it on three versions of Node, and the same digests have been matched in
+Chrome, Firefox and WebKit.
 
 ## Stability
 

@@ -1,11 +1,15 @@
 {
   "name": "8bit-sfx",
-  "version": "1.0.0",
-  "description": "8888 chip sound effects across 44 categories, synthesized on demand in the browser or Node - no audio files, no dependencies. Game SFX and musical sound design, each with a catalog description; optional WAV export.",
+  "version": "1.1.0",
+  "description": "10,100 chip sound effects across 50 categories, synthesized on demand in the browser or Node - no audio files, no dependencies. Game SFX and musical sound design, each with a catalog description; seamless loops, TypeScript types, optional WAV export.",
   "type": "module",
   "main": "src/index.js",
+  "types": "src/index.d.ts",
   "exports": {
-    ".": "./src/index.js",
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    },
     "./manifest": "./sfx/manifest.json",
     "./sfx/*": "./sfx/*",
     "./package.json": "./package.json"
@@ -37,6 +41,8 @@
     "music",
     "drum-samples",
     "retro",
+    "seamless-loops",
+    "typescript",
     "wav"
   ],
   "author": "Chris Portka <chrisportka@gmail.com>",

@@ -1,0 +1,48 @@
+name: publish
+
+# Publishing a GitHub Release publishes the package to npm. There is no npm token to store or
+# leak: npm is told once to trust this workflow in this repository ("trusted publishing"), and
+# GitHub proves who is asking. Setup and steps: docs/npm-package-info.md.
+#
+# Run by hand (Actions > publish > Run workflow) it is a rehearsal: everything except the upload.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest   # npm only trusts GitHub-hosted runners
+    permissions:
+      contents: read
+      id-token: write        # how npm knows it is really this workflow
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24   # trusted publishing needs npm 11.5.1 or newer
+          registry-url: https://registry.npmjs.org
+      - name: The release tag has to match package.json
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::This release is tagged $TAG, but package.json says $version. Nothing was published."
+            exit 1
+          fi
+      - name: Run tests
+        run: bash tests/run-tests.sh
+      - name: Rehearse
+        if: github.event_name != 'release' || github.event.release.prerelease
+        run: npm publish --dry-run
+      - name: Publish to npm
+        if: github.event_name == 'release' && !github.event.release.prerelease
+        run: npm publish
